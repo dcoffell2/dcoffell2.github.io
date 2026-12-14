@@ -15,7 +15,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-ap
 </head>
 <body>
 <style>
-header{max-width:none;margin:0 auto;padding:20px 16px 8px}
+header{max-width:none;margin:0 auto;padding:20px 16px 22px}
 h1{font-size:22px;margin:0 0 4px;letter-spacing:-.01em}
 .weeks{display:flex;flex-wrap:wrap;gap:4px}.weeks button{min-width:34px;padding:5px 8px;font-weight:600}.weeks button.done{background:#d32f2f;color:#fff;border-color:#d32f2f}.weeks button.now{background:#1a73e8;color:#fff;border-color:#1a73e8}.weeks button.on{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--ink)}.weeks button:disabled{cursor:default}.wklab{font-weight:600;margin-right:2px}
 .bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:10px}
@@ -28,11 +28,14 @@ main{max-width:none;margin:0 auto;padding:0 16px 40px}
 h2{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute);margin:22px 0 8px}
 </style>
 <header>
+<div class="hrow"><div class="hl">
   <h1>NFL Information Board</h1>
   <div class="status" id="status">Loading…</div>
   <div class="bar">
     <span class="wklab">Week</span><nav id="weeks" class="weeks" aria-label="Select week"></nav>
   </div>
+</div>
+  <aside id="clinchcard" aria-label="Potential clinch games"></aside></div>
   <div class="banner" id="banner" hidden></div>
 </header>
 <main id="board"></main>
@@ -136,6 +139,8 @@ h2{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute
 .fc.yel{background:#f2b705;color:#2b2200}.fc.neu{background:var(--chip);color:var(--mute)}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 .fnote{font-size:12px;color:var(--mute);margin-top:5px}
+.hrow{display:flex;justify-content:space-between;align-items:flex-start;gap:24px}.hl{min-width:0}
+#clinchcard[hidden]{display:none}#clinchcard{flex:0 1 560px;min-width:260px;background:var(--card);border:1px solid var(--line);border-left:4px solid #f2b705;border-radius:10px;padding:8px 14px;font-size:13px}#clinchcard h2{margin:0 0 4px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}#clinchcard .cl{margin:3px 0}#clinchcard b{font-weight:700}#clinchcard .none{color:var(--mute)}
 .legend{font-size:12px;color:var(--mute);margin-top:8px}.legend.foot{margin:18px 0 0;padding:0 16px 28px}
 .note{grid-column:1/-1;font-size:12px;color:var(--mute)}
 </style>
@@ -682,8 +687,25 @@ function wxCells(g,roof){
 }
 /* Hidden ordering score: sum of both teams' current playoff seeds (lower = more playoff-relevant). Used only to order games that share a kickoff time. */
 const playoffScore=g=>(STD[g.away]?.seed??17)+(STD[g.home]?.seed??17);
+function renderClinchCard(){
+  const el=$("clinchcard");if(!el)return;
+  el.hidden=curWeek<14;if(curWeek<14){el.innerHTML="";return;}
+  const lines=[];
+  if(curWeek>=14)for(const g of [...games].sort((a,b)=>new Date(a.kickoff)-new Date(b.kickoff))){
+    if(isPlayed(g))continue;
+    const parts=[];
+    for(const [t,o] of [[g.away,g.home],[g.home,g.away]]){
+      const what=[];
+      if(couldClinchDivision(t,o))what.push(STD[t].div);
+      if(couldClinchTop(t,o))what.push("the "+STD[t].div.slice(0,3)+" #1 seed");
+      if(what.length)parts.push(`<b>${esc(t)}</b> can clinch ${what.map(esc).join(" and ")}`);
+    }
+    if(parts.length)lines.push(`<div class="cl">${esc(g.away)} @ ${esc(g.home)}: ${parts.join("; ")}</div>`);
+  }
+  el.innerHTML=`<h2>Potential clinches</h2>`+(lines.length?lines.join(""):`<div class="cl none">No clinch scenarios this week</div>`);
+}
 function render(){
-  effStats(); RK=ranks(); setTimeout(ensureLeaders,0); setTimeout(ensurePreOU,0);
+  effStats(); RK=ranks(); renderClinchCard(); setTimeout(ensureLeaders,0); setTimeout(ensurePreOU,0);
   $("status").innerHTML=`<b>Week ${curWeek}</b> · ${mode==="live"?"Live data":"Snapshot"} · updated ${esc(new Date(asOf).toLocaleString(undefined,{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"}))} · times in your local zone · Moneyline: DraftKings via ESPN`;
   const wk=$("weeks"); if(!wk.children.length){for(let i=1;i<=18;i++){const b=document.createElement("button");b.textContent=i;b.dataset.w=i;wk.appendChild(b);}}
   [...wk.children].forEach(b=>{const n=+b.dataset.w,on=n===curWeek;b.classList.toggle("on",on);b.classList.toggle("done",n<nowWeek);b.classList.toggle("now",n===nowWeek);if(on)b.setAttribute("aria-current","true");else b.removeAttribute("aria-current");b.disabled=mode!=="live";b.title=mode!=="live"?"Week selection needs live data (not available in this saved snapshot)":"Show Week "+n+(n<nowWeek?" (completed)":n===nowWeek?" (current week)":"");});
