@@ -6,8 +6,8 @@
 <title>NFL Information Board</title>
 <meta name="claude:search" content="A weekly NFL game board for fantasy football lineup decisions. Lists each game with kickoff time, stadium roof type (open, dome, retractable, canopy) and gametime weather: temperature, precipitation chance and wind. Card layout, like a scoreboard or forecast dashboard. Loads live data when it can reach ESPN and Open-Meteo, otherwise shows a dated snapshot.">
 <style>
-:root{--bg:#f6f7f9;--card:#fff;--ink:#14181f;--mute:#5d6675;--line:#e1e5ea;--accent:#1f5fd6;--chip:#eef1f5;--warn:#9a5b00;--warnbg:#fff3d9}
-@media (prefers-color-scheme:dark){:root{--bg:#0f1318;--card:#171c23;--ink:#e8ecf1;--mute:#9aa4b2;--line:#27303b;--accent:#6ea0ff;--chip:#222a34;--warn:#f3c26b;--warnbg:#2c2410}}
+:root{color-scheme:dark;--bg:#f6f7f9;--card:#fff;--ink:#14181f;--mute:#5d6675;--line:#e1e5ea;--accent:#1f5fd6;--chip:#eef1f5;--warn:#9a5b00;--warnbg:#fff3d9}
+:root{--bg:#0f1318;--card:#171c23;--ink:#e8ecf1;--mute:#9aa4b2;--line:#27303b;--accent:#6ea0ff;--chip:#222a34;--warn:#f3c26b;--warnbg:#2c2410}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -35,7 +35,7 @@ h2{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute
     <span class="wklab">Week</span><nav id="weeks" class="weeks" aria-label="Select week"></nav>
   </div>
 </div>
-  <div id="sidecards"><aside id="clinchcard" aria-label="Potential clinch games"></aside><aside id="elimcard" aria-label="Potential eliminations"></aside></div></div>
+  <div id="sidecards"><aside id="clinchcard" aria-label="Potential clinch games"></aside><aside id="elimcard" aria-label="Potential eliminations"></aside><aside id="wxcard" aria-label="Likely precipitation"></aside></div></div>
   <div class="banner" id="banner" hidden></div>
 </header>
 <main id="board"></main>
@@ -56,9 +56,9 @@ h2{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute
 .rec .rw{color:#00c853;font-weight:800}.rec .rl{color:#ff1a1a;font-weight:800}.rec .rt{color:#f2b705;font-weight:800}
 .roof{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border-radius:99px;background:var(--chip);color:var(--ink);margin-bottom:3px}
 .roof.dome{background:#dff3e6;color:#17613a}.roof.ret{background:#e4e8fb;color:#34409a}.roof.can{background:#f1ecdf;color:#6b5a1f}
-@media (prefers-color-scheme:dark){.roof.dome{background:#17331f;color:#8fd8a9}.roof.ret{background:#222a4d;color:#aab6f5}.roof.can{background:#332d17;color:#dcc983}}
+.roof.dome{background:#17331f;color:#8fd8a9}.roof.ret{background:#222a4d;color:#aab6f5}.roof.can{background:#332d17;color:#dcc983}
 .roof.pt{background:#dbe9ff;color:#174a9c}.roof.pt.snow{background:#e6f2fb;color:#0b5a8a;outline:1px solid #8cc4e8}.roof.pt.rain{background:#dbe9ff;color:#174a9c}
-@media (prefers-color-scheme:dark){.roof.pt.rain{background:#1b2c4d;color:#9cc0ff}.roof.pt.snow{background:#16303f;color:#9fd8f5;outline-color:#2d6a8a}}
+.roof.pt.rain{background:#1b2c4d;color:#9cc0ff}.roof.pt.snow{background:#16303f;color:#9fd8f5;outline-color:#2d6a8a}
 .pb{display:inline-block;font-size:12px;font-weight:600;padding:1px 9px;border-radius:99px;margin-top:3px;line-height:1.5}
 .pb.rain{background:#067a31;color:#fff}
 .pb.snow{background:#fff;color:#14181f;border:1px solid #b9c2cf}
@@ -111,7 +111,7 @@ h2{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute
 .w .n.na{font-size:13px;font-weight:400;color:var(--mute)}
 .w .indoor{grid-column:1/-1;background:#0a6aa1;padding:14px 8px}
 .w .indoor .n{color:#fff;font-size:16px;font-weight:700;letter-spacing:.01em}
-@media (prefers-color-scheme:dark){.w .indoor{background:#1479b8}}
+.w .indoor{background:#1479b8}
 .w.solo{align-self:stretch;display:flex;align-items:stretch}
 .w.solo>div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center}
 .w.span2{grid-row:3}.w.tall3{grid-row:3 / span 2;min-height:176px}
@@ -130,7 +130,7 @@ h2{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute
 .w .played .pl{display:block;color:#fff;font-size:12px;line-height:1.35;opacity:.95}
 .w .played .fs{color:#fff;font-size:15px;font-weight:400}.w .played .fs b{font-weight:700;font-size:17px}
 .w .played .n{color:#fff;font-size:16px;font-weight:700;letter-spacing:.01em}
-@media (prefers-color-scheme:dark){.w .played{background:#d32f2f}}
+.w .played{background:#d32f2f}
 .flags{grid-column:1/-1;display:block}
 .fchips{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
 .fc{position:relative;font-size:13px;padding:6px 6px;border-radius:10px;font-weight:600;text-align:center;line-height:1.2}
@@ -141,9 +141,13 @@ h2{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 .fnote{font-size:12px;color:var(--mute);margin-top:5px}
 .hrow{display:flex;justify-content:space-between;align-items:flex-start;gap:24px}.hl{min-width:0}
-#sidecards{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:flex-start;gap:12px;flex:0 1 auto;min-width:0}#clinchcard[hidden],#elimcard[hidden]{display:none}#clinchcard,#elimcard{flex:0 1 auto;min-width:240px;max-width:560px;background:var(--card);border:1px solid var(--line);border-left:4px solid #f2b705;border-radius:10px;padding:8px 14px;font-size:calc(16.4px*var(--sc,1))}#elimcard{border-left-color:#d32f2f}.hrow.stack{flex-direction:column;align-items:stretch}.hrow.stack #sidecards{justify-content:flex-start}#clinchcard h2,#elimcard h2{margin:0 0 4px;font-size:calc(15.2px*var(--sc,1));letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}#clinchcard .cl,#elimcard .cl{margin:3px 0}#clinchcard b,#elimcard b{font-weight:700}#clinchcard .none,#elimcard .none{color:var(--mute)}
+#sidecards{display:flex;flex-wrap:nowrap;justify-content:flex-end;align-items:flex-start;gap:12px;flex:0 1 auto;min-width:0}#elimcard.nofit{display:none}#clinchcard[hidden],#elimcard[hidden],#wxcard[hidden]{display:none}#clinchcard,#elimcard,#wxcard{flex:0 1 auto;min-width:240px;max-width:560px;background:var(--card);border:1px solid var(--line);border-left:4px solid #f2b705;border-radius:10px;padding:8px 14px;font-size:calc(16.4px*var(--sc,1))}#elimcard{border-left-color:#d32f2f}#wxcard{border-left-color:var(--line)}#wxcard.wr{border-left-color:#067a31}#wxcard.wm{border-left-color:#f7a8c4}#wxcard.ws{border-left-color:#fff;box-shadow:-1px 0 0 var(--line)}.hrow.stack #sidecards{flex-wrap:wrap}.hrow.stack{flex-direction:column;align-items:stretch}.hrow.stack #sidecards{justify-content:flex-start}#clinchcard h2,#elimcard h2,#wxcard h2{margin:0 0 4px;font-size:calc(15.2px*var(--sc,1));letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}#clinchcard .cl,#elimcard .cl,#wxcard .cl{margin:3px 0}#clinchcard b,#elimcard b,#wxcard b{font-weight:700}#clinchcard .none,#elimcard .none,#wxcard .none{color:var(--mute)}
 .legend{font-size:12px;color:var(--mute);margin-top:8px}.legend.foot{margin:18px 0 0;padding:0 16px 28px}
 .note{grid-column:1/-1;font-size:12px;color:var(--mute)}
+.st .ptb{align-self:flex-end;margin-top:4px}
+.st .roof,.st .ptb,.clinchg,.elimg,.riv{line-height:14px;padding:2px 9px;box-sizing:border-box;height:18px}
+.st .roof{padding:2px 8px}
+.clinchg,.elimg{white-space:nowrap}
 </style>
 
 <script>
@@ -634,7 +638,7 @@ function pBadge(type,roof,pct){
   if(type==="Freezing rain") return b("frz","Frz Rain");
   return /snow/i.test(type)?b("snow",type):b("rain",type);
 }
-const pCell=(pct,type,roof,amt)=>`<div title="${esc(amt||"")}"><span class="k">Precip Chance</span><br><span class="n${pct==null?" na":""}">${pct==null?"live only":pct===0&&type===PT_NONE?"None":pct+"%"}</span> ${pct==null&&type===PT_NONE?"":pBadge(type,roof,pct)}</div>`;
+const pCell=(pct,type,roof,amt)=>`<div title="${esc(amt||"")}"><span class="k">Precip Chance</span><br><span class="n${pct==null?" na":""}">${pct==null?"live only":pct===0&&type===PT_NONE?"None":pct+"%"}</span> </div>`;
 const PRE_MS=90*60*1000;
 function msToKick(g){return new Date(g.kickoff).getTime()-Date.now();}
 function isFuture(g){ if(isPlayed(g)||isLive(g)||isPregame(g)) return false; return new Date(g.kickoff).toDateString()!==new Date().toDateString(); }
@@ -738,9 +742,12 @@ const playoffScore=g=>(STD[g.away]?.seed??17)+(STD[g.home]?.seed??17);
 function fitHeader(){
   const hr=document.querySelector(".hrow"),sc=$("sidecards"),wk=$("weeks");if(!hr||!sc||!wk||!wk.firstElementChild)return;
   hr.classList.remove("stack");let s=1;sc.style.setProperty("--sc",s);
-  const lab=document.querySelector(".wklab"),wraps=()=>wk.offsetHeight>wk.firstElementChild.offsetHeight*1.5||(lab&&wk.getBoundingClientRect().top>=lab.getBoundingClientRect().bottom-1);
+  const el=$("elimcard"),wc=$("wxcard");el.classList.remove("nofit");
+  const lab=document.querySelector(".wklab"),wraps=()=>wk.offsetHeight>wk.firstElementChild.offsetHeight*1.5||(lab&&wk.getBoundingClientRect().top>=lab.getBoundingClientRect().bottom-1)||sc.scrollWidth>sc.clientWidth+1||hr.scrollWidth>hr.clientWidth+1;
+  /* Not enough room at full size: drop the eliminations card first, then shrink the text, and only then stack the cards under the title. */
+  if(wraps()&&!el.hidden&&!wc.hidden)el.classList.add("nofit");
   while(wraps()&&s>0.6){s=Math.round((s-0.02)*100)/100;sc.style.setProperty("--sc",s);}
-  if(wraps()){hr.classList.add("stack");sc.style.setProperty("--sc",1);}
+  if(wraps()){el.classList.remove("nofit");hr.classList.add("stack");sc.style.setProperty("--sc",1);}
 }
 let fitT;window.addEventListener("resize",()=>{clearTimeout(fitT);fitT=setTimeout(fitHeader,60);});
 function renderElimCard(){
@@ -753,6 +760,22 @@ function renderElimCard(){
     if(ts.length)lines.push(`<div class="cl">${esc(g.away)} @ ${esc(g.home)}: ${ts.map(t=>`<b>${esc(t)}</b> can be eliminated`).join("; ")}</div>`);
   }
   el.innerHTML=`<h2>Potential Eliminations</h2>`+(lines.length?lines.join(""):`<div class="cl none">No elimination scenarios this week</div>`);
+}
+/* Games where precipitation is heavily favoured: 70%+ chance in the forecast, not played yet, not indoors. */
+const HEAVY_PRECIP=70;
+function renderWxCard(){
+  const el=$("wxcard");if(!el)return;
+  const lines=[];let kind="";const rankK={"":0,wr:1,wm:2,ws:3};
+  for(const g of [...games].sort((a,b)=>new Date(a.kickoff)-new Date(b.kickoff))){
+    if(isPlayed(g)||!g.wx||g.wx.pop==null)continue;
+    const v=V[g.home]||{roof:g.espnIndoor?"dome":"open"};
+    if(v.roof==="dome"||((v.roof==="ret"||v.roof==="can")&&g.roofClosed))continue;
+    const pop=Math.round(g.wx.pop);if(pop<HEAVY_PRECIP)continue;
+    const t=ptypeOf(g),k=/snow/i.test(t)&&!/mix/i.test(t)?"ws":/mix|freezing/i.test(t)?"wm":"wr";if(rankK[k]>rankK[kind])kind=k;
+    lines.push(`<div class="cl">${esc(g.away)} @ ${esc(g.home)}: <b>${pop}%</b> ${t===PT_NONE?"precipitation":esc(t.toLowerCase())}</div>`);
+  }
+  el.className=kind;
+  el.innerHTML=`<h2>Precip Likely</h2>`+(lines.length?lines.join(""):`<div class="cl none">None Expected</div>`);
 }
 function renderClinchCard(){
   const el=$("clinchcard");if(!el)return;
@@ -773,7 +796,7 @@ function renderClinchCard(){
   el.innerHTML=`<h2>Potential Clinch Scenarios</h2>`+(lines.length?lines.join(""):`<div class="cl none">No clinch scenarios this week</div>`);
 }
 function render(){
-  effStats(); RK=ranks(); renderClinchCard(); renderElimCard(); setTimeout(ensureLeaders,0); setTimeout(fitHeader,0); setTimeout(ensurePreOU,0);
+  effStats(); RK=ranks(); renderClinchCard(); renderElimCard(); renderWxCard(); setTimeout(ensureLeaders,0); setTimeout(fitHeader,0); setTimeout(ensurePreOU,0);
   $("status").innerHTML=`<b>Week ${curWeek}</b> · ${mode==="live"?"Live data":"Snapshot"} · updated ${esc(new Date(asOf).toLocaleString(undefined,{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"}))} · times in your local zone · Moneyline: DraftKings via ESPN`;
   const wk=$("weeks"); if(!wk.children.length){for(let i=1;i<=18;i++){const b=document.createElement("button");b.textContent=i;b.dataset.w=i;wk.appendChild(b);}}
   [...wk.children].forEach(b=>{const n=+b.dataset.w,on=n===curWeek;b.classList.toggle("on",on);b.classList.toggle("done",n<nowWeek);b.classList.toggle("now",n===nowWeek);if(on)b.setAttribute("aria-current","true");else b.removeAttribute("aria-current");b.disabled=mode!=="live";b.title=mode!=="live"?"Week selection needs live data (not available in this saved snapshot)":"Show Week "+n+(n<nowWeek?" (completed)":n===nowWeek?" (current week)":"");});
@@ -786,7 +809,7 @@ function render(){
     const flags=computeFlags(g,rf), fv=favFlags(g.aml,g.hml);
     out+=`<article class="g${isPlayed(g)?" is-played":isLive(g)?" is-live":isPregame(g)?" is-pre":isFuture(g)?" is-fut":""}">
       <div class="m"><div class="mt">${tm(g.away,g.ar,g.aml,fv[0],resOf(g,"a"))}<span class="at">@</span>${tm(g.home,g.hr,g.hml,fv[1],resOf(g,"h"))}</div><small>${(!isPlayed(g)&&!isLive(g))?(d.getDay()===0?esc(fmtShort(d)):`<span class="offday">${esc(fmtShort(d))}</span>`)+" · ":""}${esc(fmtTime(d))}</small>${g.net?`<small>${esc(g.net)}</small>`:""}${ouLine(g)}</div>
-      <div class="st"><div class="v">${esc(v.n)}</div><span class="roof ${R.cls}">${R.label}</span>${(()=>{const c=curWeek>=14&&!isPlayed(g)?[g.away,g.home].filter(t=>couldClinchTop(t,t===g.away?g.home:g.away)):[];return c.length?`<span class="clinchg">Pot. #1 Clinch: ${esc(c.join(", "))}</span>`:"";})()}${(()=>{const c=curWeek>=14&&!isPlayed(g)?[g.away,g.home].filter(t=>couldClinchDivision(t,t===g.away?g.home:g.away)):[];return c.length?`<span class="clinchg">Pot. Clinch: ${esc(c.join(", "))}</span>`:"";})()}${(()=>{const e=curWeek>=14&&!isPlayed(g)?[g.away,g.home].filter(t=>wouldBeEliminated(t,t===g.away?g.home:g.away)):[];return e.length?`<span class="elimg">Elim Game: ${esc(e.join(", "))}</span>`:"";})()}${(()=>{if(!isPlayed(g))return"";const o=gameOutcome(g);return o.top.map(t=>`<span class="clinchg done">Clinched ${esc(STD[t].div.slice(0,3))} #1 Seed: ${esc(t)}</span>`).join("")+o.div.map(t=>`<span class="clinchg done">Clinched ${esc(STD[t].div)}: ${esc(t)}</span>`).join("")+(o.elim.length?`<span class="elimg done">Eliminated: ${esc(o.elim.join(", "))}</span>`:"");})()}${DIV_OF[g.home]&&DIV_OF[g.home]===DIV_OF[g.away]?'<span class="riv">Division Rivals</span>':""}</div>
+      <div class="st"><div class="v">${esc(v.n)}</div><span class="roof ${R.cls}">${R.label}</span>${(()=>{if(isPlayed(g)||rf==="dome")return"";const t=ptypeOf(g);return t===PT_NONE?"":pBadge(t,rf,null).replace("class=\"pb","class=\"pb ptb");})()}${(()=>{const c=curWeek>=14&&!isPlayed(g)?[g.away,g.home].filter(t=>couldClinchTop(t,t===g.away?g.home:g.away)):[];return c.length?`<span class="clinchg">Pot. #1 Clinch: ${esc(c.join(", "))}</span>`:"";})()}${(()=>{const c=curWeek>=14&&!isPlayed(g)?[g.away,g.home].filter(t=>couldClinchDivision(t,t===g.away?g.home:g.away)):[];return c.length?`<span class="clinchg">Pot. Clinch: ${esc(c.join(", "))}</span>`:"";})()}${(()=>{const e=curWeek>=14&&!isPlayed(g)?[g.away,g.home].filter(t=>wouldBeEliminated(t,t===g.away?g.home:g.away)):[];return e.length?`<span class="elimg">Elim Game: ${esc(e.join(", "))}</span>`:"";})()}${(()=>{if(!isPlayed(g))return"";const o=gameOutcome(g);return o.top.map(t=>`<span class="clinchg done">Clinched ${esc(STD[t].div.slice(0,3))} #1 Seed: ${esc(t)}</span>`).join("")+o.div.map(t=>`<span class="clinchg done">Clinched ${esc(STD[t].div)}: ${esc(t)}</span>`).join("")+(o.elim.length?`<span class="elimg done">Eliminated: ${esc(o.elim.join(", "))}</span>`:"");})()}${DIV_OF[g.home]&&DIV_OF[g.home]===DIV_OF[g.away]?'<span class="riv">Division Rivals</span>':""}</div>
       <div class="bn${isLive(g)?" lvb":isPregame(g)?" pre":""}">${isLive(g)?'<span>LIVE</span>':isPregame(g)?`<span>PREGAME</span><span>·</span><span>Kickoff in <span class="cd${msToKick(g)<600000?" hot":""}" data-k="${esc(g.kickoff)}">${fmtCd(msToKick(g))}</span></span>`:""}</div>
       <div class="w${isPlayed(g)?" solo tall3":isLive(g)?" livep":rf==="dome"?" solo tall3":""}">${wxCells(g,rf)}</div>
       ${flags&&rf!=="dome"&&!isPlayed(g)?`<div class="flags" id="f-${esc(g.id)}">${flagsHtml(flags)}</div>`:""}
