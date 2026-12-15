@@ -403,7 +403,7 @@ function ensurePreOU(){
   for(const g of games){ if((isLive(g)||isPlayed(g))&&g.ou==null&&!g._ou){ g._ou=true;
     fetch("https://site.api.espn.com/apis/site/v2/sports/football/nfl/summary?event="+g.id).then(r=>{if(!r.ok)throw 0;return r.json();}).then(j=>{
       const pc=(j.pickcenter||[]).find(x=>/draftkings/i.test(x.provider?.name||""))||(j.pickcenter||[])[0];
-      const n=parseFloat(pc?.overUnder??pc?.total?.over?.close?.line);
+      const n=parseFloat(pc?.total?.over?.close?.line??pc?.total?.over?.open?.line??pc?.overUnder);
       if(!isNaN(n)){g.ou=n;render();}
     }).catch(()=>{g._ou=false;}); } }
 }
@@ -413,7 +413,8 @@ function ensureLeaders(){
     loadLeaders(g).then(L=>{g.lead=L;render();}).catch(()=>{g._ld=false;}); } }
 }
 /* Pre-game total: the closing line when ESPN gives one (stays fixed once a game is live), else the posted over/under. */
-const preOU=od=>{const c=od?.total?.over?.close?.line??od?.total?.over?.open?.line;const n=c!=null?parseFloat(String(c).replace(/[^0-9.]/g,"")):NaN;return isNaN(n)?(od?.overUnder??null):n;};
+/* Once a game has started (state not "pre") only the closing/opening line counts: the plain over/under field can be a live in-game number. */
+const preOU=(od,state)=>{const c=od?.total?.over?.close?.line??od?.total?.over?.open?.line;const n=c!=null?parseFloat(String(c).replace(/[^0-9.]/g,"")):NaN;return isNaN(n)?((!state||state==="pre")?(od?.overUnder??null):null):n;};
 async function loadSchedule(week){
   const u="https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard?seasontype=2"+(week?"&week="+week:"");
   const r=await fetch(u); if(!r.ok) throw new Error("ESPN "+r.status);
@@ -426,7 +427,7 @@ async function loadSchedule(week){
     const rc=x=>(x.records||[]).find(r=>r.type==="total"||r.name==="overall")?.summary||(x.records||[])[0]?.summary||"";
     return {id:e.id,kickoff:e.date,home:fix(h.team.abbreviation),away:fix(a.team.abbreviation),
       net:c.broadcasts?.[0]?.names?.[0]||"",espnWx:e.weather?.displayValue||"",
-      ar:rc(a),hr:rc(h),aml:ml("away"),hml:ml("home"),ou:preOU(od),espnIndoor:!!c.venue?.indoor,roofClosed:/roof\s*closed|closed\s*roof|\bclosed\b|\bdome\b|\bindoors?\b/i.test(e.weather?.displayValue||""),done:e.status?.type?.completed,state:e.status?.type?.state,live:liveOf(e,c,h,a,fix),score:(h.score!=null&&a.score!=null)?{h:+h.score,a:+a.score}:null,venueName:c.venue?.fullName,wx:null};
+      ar:rc(a),hr:rc(h),aml:ml("away"),hml:ml("home"),ou:preOU(od,e.status?.type?.state),espnIndoor:!!c.venue?.indoor,roofClosed:/roof\s*closed|closed\s*roof|\bclosed\b|\bdome\b|\bindoors?\b/i.test(e.weather?.displayValue||""),done:e.status?.type?.completed,state:e.status?.type?.state,live:liveOf(e,c,h,a,fix),score:(h.score!=null&&a.score!=null)?{h:+h.score,a:+a.score}:null,venueName:c.venue?.fullName,wx:null};
   })};
 }
 const PT_NONE="None";
@@ -820,7 +821,7 @@ function tick(){
   if(mode==="live"){
     loadSchedule(curWeek).then(r=>{
       r.games.forEach(n=>{const g=games.find(x=>x.id===n.id);
-        if(g) Object.assign(g,{state:n.state,live:n.live,done:n.done,score:n.score,aml:n.aml,hml:n.hml,ou:(g.state==="pre"||g.ou==null)?n.ou:g.ou,ar:n.ar,hr:n.hr});});
+        if(g) Object.assign(g,{state:n.state,live:n.live,done:n.done,score:n.score,aml:n.aml,hml:n.hml,ou:(n.state==="pre"||g.ou==null)?n.ou:g.ou,ar:n.ar,hr:n.hr});});
       render();
     }).catch(()=>{}).finally(next);
   } else {render();next();}
