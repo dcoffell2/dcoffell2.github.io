@@ -500,10 +500,18 @@ async function loadSeason(){
   for(const g of all){n[g.a]=(n[g.a]||0)+1;n[g.h]=(n[g.h]||0)+1;}
   setSeason(Object.keys(n).length===32&&Object.values(n).every(v=>v===17)?all:[]);
 }
+/* NFL week by the calendar: each week turns over at 6:00 AM Eastern on Tuesday (Week 15 began Tue 2026-12-15). */
+function weekByDate(d=new Date()){
+  const f=new Intl.DateTimeFormat("en-US",{timeZone:"America/New_York",hourCycle:"h23",year:"numeric",month:"numeric",day:"numeric",hour:"numeric",minute:"numeric"});
+  const p={};f.formatToParts(d).forEach(x=>p[x.type]=+x.value);
+  const wall=Date.UTC(p.year,p.month-1,p.day,p.hour,p.minute)-6*3600000;
+  return Math.max(1,Math.min(18,15+Math.floor((wall-Date.UTC(2026,11,15))/(7*864e5))));
+}
 async function load(week){
   $("status").textContent="Loading…";
+  nowWeek=weekByDate();
   try{
-    const s=await loadSchedule(week); games=s.games; curWeek=s.week; mode="live"; if(week===undefined)nowWeek=s.week; asOf=new Date().toISOString();
+    const s=await loadSchedule(week===undefined?nowWeek:week); games=s.games; curWeek=s.week; mode="live"; asOf=new Date().toISOString();
     $("banner").hidden=true;
     TS={};TSraw={};YDS={};YDSraw={}; render();
     loadSeason().then(render).catch(()=>{});
@@ -819,6 +827,7 @@ setInterval(()=>{
 function tick(){
   const anyLive=games.some(g=>isLive(g));
   const next=()=>setTimeout(tick,anyLive?15000:60000);
+  {const w=weekByDate();if(w!==nowWeek){const follow=curWeek===nowWeek;nowWeek=w;if(follow&&mode==="live"){load(w).finally(next);return;}}}
   if(mode==="live"){
     loadSchedule(curWeek).then(r=>{
       r.games.forEach(n=>{const g=games.find(x=>x.id===n.id);
