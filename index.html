@@ -71,7 +71,8 @@ h2{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute
 .g.is-played{border-color:#c62828;box-shadow:0 0 0 1px #c62828}
 .st .roof{white-space:nowrap;line-height:15px;padding:2.5px 8px}
 .m{grid-column:1;grid-row:1}.st{grid-column:3;grid-row:1;align-self:stretch;display:flex;flex-direction:column;align-items:flex-end}
-.elimg{margin-top:auto;background:#d32f2f;color:#fff;font-size:12px;font-weight:700;line-height:15px;padding:2.5px 10px;border-radius:99px;white-space:nowrap;animation:livepulse 1s ease-in-out infinite}.st{max-width:215px}.clinchg,.elimg{white-space:normal;text-align:center;line-height:1.25}.elimg+.riv,.clinchg+.clinchg,.clinchg+.elimg,.clinchg+.riv{margin-top:6px}.clinchg{margin-top:auto;background:#f2b705;color:#000;font-size:12px;font-weight:700;line-height:15px;padding:2.5px 10px;border-radius:99px;white-space:nowrap;animation:livepulse 1s ease-in-out infinite}
+.elimg{margin-top:auto;background:#d32f2f;color:#fff;font-size:12px;font-weight:700;line-height:15px;padding:2.5px 10px;border-radius:99px;white-space:nowrap;animation:livepulse 1s ease-in-out infinite}.st{max-width:215px}.clinchg,.elimg{white-space:normal;text-align:center;line-height:1.25}.elimg+.riv,.clinchg+.clinchg,.clinchg+.elimg,.clinchg+.riv{margin-top:6px}
+.clinchg.done,.elimg.done{animation:none}.clinchg{margin-top:auto;background:#f2b705;color:#000;font-size:12px;font-weight:700;line-height:15px;padding:2.5px 10px;border-radius:99px;white-space:nowrap;animation:livepulse 1s ease-in-out infinite}
 .riv{margin-top:auto;padding-top:0;background:#ef6c00;color:#fff;font-size:12px;font-weight:700;line-height:15px;padding:2.5px 10px;border-radius:99px;white-space:nowrap}
 .w{grid-row:3}.flags{grid-row:4}.ts{grid-row:5}
 .bn{grid-column:1/-1;grid-row:2;display:flex;align-items:center;justify-content:center;gap:10px;border-radius:8px;padding:7px 10px;font-weight:700;font-size:13px;letter-spacing:.04em}
@@ -266,8 +267,9 @@ function aheadFB(A,B,fw){const rows=STDROWS,a=rows[A],b=rows[B];if(!a||!b)return
   return (a.w+(fw&&fw.w===A?1:0)+.5*a.tt)/17>(b.w+rem(b)-(fw&&fw.l===B?1:0)+.5*b.tt)/17;}
 function aheadIn(A,B,fw){return SEAS.length?cmp(A,B,fw?fgame(fw):null,false)>0:aheadFB(A,B,fw);}
 /* rows: {team:{w,l,tt,pd,seed?}} -> {team:{div,dr,seed}}. Uses ESPN's playoffSeed when present, otherwise estimates from records (win %, then point differential). */
+let OUT={};
 function standingsInfo(rows){
-  STDROWS=rows;
+  OUT={};STDROWS=rows;
   const pct=r=>(r.w+.5*r.tt)/Math.max(1,r.w+r.l+r.tt), better=(a,b)=>(pct(b)-pct(a))||((b.pd||0)-(a.pd||0));
   /* Seeding order: repeatedly cut each division's tied teams down to its best one (division tiebreakers), then take the best of those. */
   const rank=list=>{const o=[];let rs=[...list];while(rs.length){const by={};rs.forEach(t=>(by[DIV_OF[t]]=by[DIV_OF[t]]||[]).push(t));
@@ -310,6 +312,41 @@ function wouldBeEliminated(t,o){
   return DIVS[x.div].some(u=>u!==t&&rows[u]&&aheadIn(u,t,fw))&&Object.keys(rows).filter(u=>u!==t&&conf3(u)===c&&aheadIn(u,t,fw)).length>=7;
 }
 const conf3=u=>(DIV_OF[u]||"").slice(0,3);
+/* Outcome of a completed game: standings as they are now versus standings with this one result taken out. A team that is division champ,
+   clinched #1 seed or eliminated now but was not without this game gets the credit for it. */
+function stateBefore(list){
+  list=[].concat(list);const rows=STDROWS;
+  if(list.some(g=>!rows[g.away]||!rows[g.home]))return null;
+  const r2={};for(const t in rows){r2[t]={...rows[t]};delete r2[t].seed;}
+  const sub=(t,pf,pa)=>{const r=r2[t];if(pf>pa)r.w--;else if(pf<pa)r.l--;else r.tt--;r.pd=(r.pd||0)-(pf-pa);};
+  const es=[];
+  for(const g of list){const A=g.away,H=g.home,as=g.score.a,hs=g.score.h;sub(A,as,hs);sub(H,hs,as);
+    const e=SEAS.find(x=>x.done&&x.a===A&&x.h===H&&x.w===curWeek)||SEAS.find(x=>x.done&&x.a===A&&x.h===H&&x.as===as&&x.hs===hs);if(e)es.push(e);}
+  const keepRows=STDROWS,keepOut=OUT;
+  try{if(es.length){es.forEach(e=>e.done=false);setSeason(SEAS);}return standingsInfo(r2);}
+  finally{if(es.length){es.forEach(e=>e.done=true);setSeason(SEAS);}STDROWS=keepRows;OUT=keepOut;}
+}
+/* Everything that was clinched or lost this week, whichever game caused it: standings now versus standings before any of this week's results. */
+function weekOutcomes(){
+  const res={div:[],top:[],elim:[]};
+  if(curWeek<14||!Object.keys(STD).length)return res;
+  const k="wk"+curWeek;if(OUT[k])return OUT[k];
+  const pl=games.filter(g=>isPlayed(g)&&g.score);if(!pl.length)return OUT[k]=res;
+  const B=stateBefore(pl);if(!B)return res;
+  for(const t in STD){const a=STD[t],b=B[t];if(!a||!b)continue;
+    if(a.champ&&!b.champ)res.div.push(t);if(a.top&&!b.top)res.top.push(t);if(a.elim&&!b.elim)res.elim.push(t);}
+  return OUT[k]=res;
+}
+function gameOutcome(g){
+  const none={div:[],top:[],elim:[]};
+  if(curWeek<14||!isPlayed(g)||!g.score||!Object.keys(STD).length)return none;
+  const k=g.away+"@"+g.home+curWeek;if(OUT[k])return OUT[k];
+  const B=stateBefore([g]);if(!B)return none;
+  const res={div:[],top:[],elim:[]};
+  for(const t of [g.away,g.home]){const a=STD[t],b=B[t];if(!a||!b)continue;
+    if(a.champ&&!b.champ)res.div.push(t);if(a.top&&!b.top)res.top.push(t);if(a.elim&&!b.elim)res.elim.push(t);}
+  return OUT[k]=res;
+}
 const isElimGame=g=>curWeek>=14&&!isPlayed(g)&&(wouldBeEliminated(g.away,g.home)||wouldBeEliminated(g.home,g.away));
 /* Potential clinch: team t is not yet division champ but would be after beating opponent o, judged like "Champ":
    t's win % with this win and no more wins beats every division rival's best possible win % (o gets one fewer game to play). */
@@ -699,7 +736,7 @@ let fitT;window.addEventListener("resize",()=>{clearTimeout(fitT);fitT=setTimeou
 function renderElimCard(){
   const el=$("elimcard");if(!el)return;
   el.hidden=curWeek<14;if(curWeek<14){el.innerHTML="";return;}
-  const lines=[];
+  const lines=weekOutcomes().elim.map(t=>`<div class="cl"><b>${esc(t)}</b> was eliminated</div>`);
   for(const g of [...games].sort((a,b)=>new Date(a.kickoff)-new Date(b.kickoff))){
     if(isPlayed(g))continue;
     const ts=[g.away,g.home].filter(t=>wouldBeEliminated(t,t===g.away?g.home:g.away));
@@ -710,7 +747,8 @@ function renderElimCard(){
 function renderClinchCard(){
   const el=$("clinchcard");if(!el)return;
   el.hidden=curWeek<14;if(curWeek<14){el.innerHTML="";return;}
-  const lines=[];
+  const lines=[],wo=weekOutcomes();
+  for(const t of new Set([...wo.div,...wo.top])){const w=[];if(wo.div.includes(t))w.push(STD[t].div);if(wo.top.includes(t))w.push("the "+STD[t].div.slice(0,3)+" #1 seed");lines.push(`<div class="cl"><b>${esc(t)}</b> clinched ${w.map(esc).join(" and ")}</div>`);}
   if(curWeek>=14)for(const g of [...games].sort((a,b)=>new Date(a.kickoff)-new Date(b.kickoff))){
     if(isPlayed(g))continue;
     const parts=[];
@@ -738,7 +776,7 @@ function render(){
     const flags=computeFlags(g,rf), fv=favFlags(g.aml,g.hml);
     out+=`<article class="g${isPlayed(g)?" is-played":isLive(g)?" is-live":isPregame(g)?" is-pre":isFuture(g)?" is-fut":""}">
       <div class="m"><div class="mt">${tm(g.away,g.ar,g.aml,fv[0],resOf(g,"a"))}<span class="at">@</span>${tm(g.home,g.hr,g.hml,fv[1],resOf(g,"h"))}</div><small>${(!isPlayed(g)&&!isLive(g))?(d.getDay()===0?esc(fmtShort(d)):`<span class="offday">${esc(fmtShort(d))}</span>`)+" · ":""}${esc(fmtTime(d))}</small>${g.net?`<small>${esc(g.net)}</small>`:""}${ouLine(g)}</div>
-      <div class="st"><div class="v">${esc(v.n)}</div><span class="roof ${R.cls}">${R.label}</span>${(()=>{const c=curWeek>=14&&!isPlayed(g)?[g.away,g.home].filter(t=>couldClinchTop(t,t===g.away?g.home:g.away)):[];return c.length?`<span class="clinchg">Pot. #1 Clinch: ${esc(c.join(", "))}</span>`:"";})()}${(()=>{const c=curWeek>=14&&!isPlayed(g)?[g.away,g.home].filter(t=>couldClinchDivision(t,t===g.away?g.home:g.away)):[];return c.length?`<span class="clinchg">Pot. Clinch: ${esc(c.join(", "))}</span>`:"";})()}${(()=>{const e=curWeek>=14&&!isPlayed(g)?[g.away,g.home].filter(t=>wouldBeEliminated(t,t===g.away?g.home:g.away)):[];return e.length?`<span class="elimg">Elim Game: ${esc(e.join(", "))}</span>`:"";})()}${DIV_OF[g.home]&&DIV_OF[g.home]===DIV_OF[g.away]?'<span class="riv">Division Rivals</span>':""}</div>
+      <div class="st"><div class="v">${esc(v.n)}</div><span class="roof ${R.cls}">${R.label}</span>${(()=>{const c=curWeek>=14&&!isPlayed(g)?[g.away,g.home].filter(t=>couldClinchTop(t,t===g.away?g.home:g.away)):[];return c.length?`<span class="clinchg">Pot. #1 Clinch: ${esc(c.join(", "))}</span>`:"";})()}${(()=>{const c=curWeek>=14&&!isPlayed(g)?[g.away,g.home].filter(t=>couldClinchDivision(t,t===g.away?g.home:g.away)):[];return c.length?`<span class="clinchg">Pot. Clinch: ${esc(c.join(", "))}</span>`:"";})()}${(()=>{const e=curWeek>=14&&!isPlayed(g)?[g.away,g.home].filter(t=>wouldBeEliminated(t,t===g.away?g.home:g.away)):[];return e.length?`<span class="elimg">Elim Game: ${esc(e.join(", "))}</span>`:"";})()}${(()=>{if(!isPlayed(g))return"";const o=gameOutcome(g);return o.top.map(t=>`<span class="clinchg done">Clinched ${esc(STD[t].div.slice(0,3))} #1 Seed: ${esc(t)}</span>`).join("")+o.div.map(t=>`<span class="clinchg done">Clinched ${esc(STD[t].div)}: ${esc(t)}</span>`).join("")+(o.elim.length?`<span class="elimg done">Eliminated: ${esc(o.elim.join(", "))}</span>`:"");})()}${DIV_OF[g.home]&&DIV_OF[g.home]===DIV_OF[g.away]?'<span class="riv">Division Rivals</span>':""}</div>
       <div class="bn${isLive(g)?" lvb":isPregame(g)?" pre":""}">${isLive(g)?'<span>LIVE</span>':isPregame(g)?`<span>PREGAME</span><span>·</span><span>Kickoff in <span class="cd${msToKick(g)<600000?" hot":""}" data-k="${esc(g.kickoff)}">${fmtCd(msToKick(g))}</span></span>`:""}</div>
       <div class="w${isPlayed(g)?" solo tall3":isLive(g)?" livep":rf==="dome"?" solo tall3":""}">${wxCells(g,rf)}</div>
       ${flags&&rf!=="dome"&&!isPlayed(g)?`<div class="flags" id="f-${esc(g.id)}">${flagsHtml(flags)}</div>`:""}
