@@ -39,7 +39,7 @@ h2{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute
   <div class="banner" id="banner" hidden></div>
 </header>
 <main id="board"></main>
-  <footer class="legend foot">Weather flags by position: green favorable · yellow caution · red unfavorable · gray neutral. QB/WR: wind 10+ mph caution, 20+ mph (or gusts 30+) unfavorable; rain/snow and wind-plus-cold each add a level. RB: favorable in wind or rain/snow. TE: favorable in rain/snow. Domes and unresolved retractable roofs stay neutral. ↔ in the wind chip marks a cross-wind (wind 10+ mph blowing across the field, using approximate stadium orientations).</footer>
+  <footer class="legend foot">Weather flags by position: green favorable · yellow caution · red unfavorable · gray neutral. QB/WR: wind 10+ mph caution, 20+ mph (or gusts 30+) unfavorable; rain/snow and wind-plus-cold each add a level. RB: favorable in wind or rain/snow. TE: favorable in rain/snow. Domes and unresolved retractable roofs stay neutral. ↔ in the wind chip marks a cross-wind (wind 10+ mph blowing across the field, using approximate stadium orientations).<span class="viewsw">View: <a id="vwM">Mobile</a> · <a id="vwD">Desktop</a></span></footer>
 
 <style>
 .g{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:8px;display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:auto auto auto auto 1fr;gap:10px 12px;align-items:start}
@@ -145,6 +145,21 @@ h2{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute
 .legend{font-size:12px;color:var(--mute);margin-top:8px}.legend.foot{margin:18px 0 0;padding:0 16px 28px}
 .note{grid-column:1/-1;font-size:12px;color:var(--mute)}
 .sprbig{color:#ff1a1a;font-weight:700}
+/* Mobile view: one card per row, cards scaled to the screen width, header cards stacked, week bar scrolls sideways. */
+html.m body{font-size:14px;-webkit-text-size-adjust:100%}
+html.m header{padding:12px 10px 14px}html.m h1{font-size:19px}
+html.m main{padding:0 8px 24px}
+html.m #board{grid-template-columns:minmax(0,1fr);gap:8px;--cz:var(--mz,.9)}
+html.m .hrow{flex-direction:column;align-items:stretch;gap:12px}
+html.m #sidecards{flex-direction:column;flex-wrap:wrap;align-items:stretch;justify-content:flex-start;width:100%;gap:8px}
+html.m #clinchcard,html.m #elimcard,html.m #wxcard{min-width:0;max-width:none;width:100%;box-sizing:border-box;font-size:14.5px;padding:7px 12px}
+html.m #clinchcard h2,html.m #elimcard h2,html.m #wxcard h2{font-size:13.5px}
+html.m #elimcard.nofit{display:block}html.m #elimcard[hidden]{display:none}
+html.m .bar{flex-wrap:nowrap;gap:8px}html.m .weeks{flex-wrap:nowrap;overflow-x:auto;min-width:0;flex:1 1 auto;padding:2px 2px 6px;-webkit-overflow-scrolling:touch}
+html.m .weeks button{flex:0 0 auto;min-width:40px;padding:7px 9px}
+html.m .legend.foot{padding:0 10px 24px}
+html.m .banner{font-size:12px;padding:7px 10px}
+.viewsw{display:block;margin-top:10px}.viewsw a{color:var(--accent);text-decoration:underline;cursor:pointer}
 .st .ptb{align-self:flex-end;margin-top:4px}
 .st .roof,.st .ptb,.clinchg,.elimg,.riv{line-height:14px;padding:2px 9px;box-sizing:border-box;height:18px}
 .st .roof{padding:2px 8px}
@@ -152,6 +167,28 @@ h2{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute
 </style>
 
 <script>
+/* Mobile detection: phones and small touch screens get the one-column mobile view automatically; the footer links (or #mobile / #desktop) override it. */
+const wantMobile=()=>{
+  let pref="";try{pref=sessionStorage.getItem("view")||"";}catch(e){}
+  const hs=location.hash.replace("#","");if(hs==="mobile"||hs==="desktop")pref=hs;
+  if(pref)return pref==="mobile";
+  return /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)||(navigator.maxTouchPoints>1&&Math.min(screen.width,screen.height)<820);
+};
+function applyView(){
+  const m=wantMobile();document.documentElement.classList.toggle("m",m);
+  const b=document.getElementById("board");if(b)b.style.setProperty("--mz",Math.max(.6,Math.min(1.15,(window.innerWidth-16)/410)).toFixed(3));
+  try{fitHeader();}catch(e){}
+  try{if(m){const w=document.querySelector("#weeks .on")||document.querySelector("#weeks .now");if(w)w.scrollIntoView({inline:"center",block:"nearest"});}}catch(e){}
+}
+applyView();
+window.addEventListener("resize",applyView);
+window.addEventListener("hashchange",applyView);
+document.addEventListener("DOMContentLoaded",()=>{
+  applyView();
+  const set=v=>{try{sessionStorage.setItem("view",v);}catch(e){}try{location.hash=v;}catch(e){}applyView();};
+  document.getElementById("vwM").onclick=()=>set("mobile");document.getElementById("vwD").onclick=()=>set("desktop");
+});
+
 /* ---------- Static venue table (roof types are stable; verify yearly) ---------- */
 const V = {
  ARI:{n:"State Farm Stadium",lat:33.5276,lon:-112.2626,roof:"ret"},
@@ -767,6 +804,7 @@ const playoffScore=g=>(STD[g.away]?.seed??17)+(STD[g.home]?.seed??17);
 /* Shrink the clinch/elimination card text just enough that the week bar does not wrap; if even 60% is not enough, the cards drop below the header instead. */
 function fitHeader(){
   const hr=document.querySelector(".hrow"),sc=$("sidecards"),wk=$("weeks");if(!hr||!sc||!wk||!wk.firstElementChild)return;
+  if(document.documentElement.classList.contains("m")){hr.classList.add("stack");sc.style.setProperty("--sc",1);$("elimcard").classList.remove("nofit");return;}
   hr.classList.remove("stack");let s=1;sc.style.setProperty("--sc",s);
   const el=$("elimcard"),wc=$("wxcard");el.classList.remove("nofit");
   const lab=document.querySelector(".wklab"),wraps=()=>wk.offsetHeight>wk.firstElementChild.offsetHeight*1.5||(lab&&wk.getBoundingClientRect().top>=lab.getBoundingClientRect().bottom-1)||sc.scrollWidth>sc.clientWidth+1||hr.scrollWidth>hr.clientWidth+1;
