@@ -390,7 +390,7 @@ function gameOutcome(g){
     if(a.champ&&!b.champ)res.div.push(t);if(a.top&&!b.top)res.top.push(t);if(a.elim&&!b.elim)res.elim.push(t);}
   return OUT[k]=res;
 }
-const isElimGame=g=>curWeek>=14&&!isPlayed(g)&&(wouldBeEliminated(g.away,g.home)||wouldBeEliminated(g.home,g.away));
+const isElimGame=g=>curWeek>=14&&curWeek===nowWeek&&!isPlayed(g)&&(wouldBeEliminated(g.away,g.home)||wouldBeEliminated(g.home,g.away));
 /* Potential clinch: team t is not yet division champ but would be after beating opponent o, judged like "Champ":
    t's win % with this win and no more wins beats every division rival's best possible win % (o gets one fewer game to play). */
 /* Potential #1-seed clinch: a win over o would make t certain to finish ahead of every other team in its conference. */
@@ -407,7 +407,7 @@ function couldClinchDivision(t,o){
   const fw={w:t,l:o};
   return DIVS[x.div].every(u=>u===t||!rows[u]||aheadIn(t,u,fw));
 }
-const isClinchGame=g=>curWeek>=14&&!isPlayed(g)&&(couldClinchDivision(g.away,g.home)||couldClinchDivision(g.home,g.away));
+const isClinchGame=g=>curWeek>=14&&curWeek===nowWeek&&!isPlayed(g)&&(couldClinchDivision(g.away,g.home)||couldClinchDivision(g.home,g.away));
 let nowWeek=SNAP.week, games=[], mode="snapshot", curWeek=SNAP.week, asOf=SNAP.asOf;
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -816,7 +816,7 @@ function fitHeader(){
 let fitT;window.addEventListener("resize",()=>{clearTimeout(fitT);fitT=setTimeout(fitHeader,60);});
 function renderElimCard(){
   const el=$("elimcard");if(!el)return;
-  el.hidden=curWeek<14;if(curWeek<14){el.innerHTML="";return;}
+  const off=curWeek<14||curWeek!==nowWeek;el.hidden=off;if(off){el.innerHTML="";return;}
   const lines=weekOutcomes().elim.map(t=>`<div class="cl"><b>${esc(t)}</b> was eliminated</div>`);
   for(const g of [...games].sort((a,b)=>new Date(a.kickoff)-new Date(b.kickoff))){
     if(isPlayed(g))continue;
@@ -843,7 +843,7 @@ function renderWxCard(){
 }
 function renderClinchCard(){
   const el=$("clinchcard");if(!el)return;
-  el.hidden=curWeek<14;if(curWeek<14){el.innerHTML="";return;}
+  const off=curWeek<14||curWeek!==nowWeek;el.hidden=off;if(off){el.innerHTML="";return;}
   const lines=[],wo=weekOutcomes();
   for(const t of new Set([...wo.div,...wo.top])){const w=[];if(wo.div.includes(t))w.push(STD[t].div);if(wo.top.includes(t))w.push("the "+STD[t].div.slice(0,3)+" #1 seed");lines.push(`<div class="cl"><b>${esc(t)}</b> clinched ${w.map(esc).join(" and ")}</div>`);}
   if(curWeek>=14)for(const g of [...games].sort((a,b)=>new Date(a.kickoff)-new Date(b.kickoff))){
@@ -873,7 +873,7 @@ function render(){
     const flags=computeFlags(g,rf), fv=favFlags(g.aml,g.hml);
     out+=`<article class="g${isPlayed(g)?" is-played":isLive(g)?" is-live":isPregame(g)?" is-pre":isFuture(g)?" is-fut":""}">
       <div class="m"><div class="mt">${tm(g.away,g.ar,g.aml,fv[0],resOf(g,"a"))}<span class="at">@</span>${tm(g.home,g.hr,g.hml,fv[1],resOf(g,"h"))}</div><small>${(!isPlayed(g)&&!isLive(g))?(d.getDay()===0?esc(fmtShort(d)):`<span class="offday">${esc(fmtShort(d))}</span>`)+" · ":""}${esc(fmtTime(d))}</small>${g.net?`<small>${esc(g.net)}</small>`:""}${ouLine(g)}</div>
-      <div class="st"><div class="v">${esc(v.n)}</div><span class="roof ${R.cls}">${R.label}</span>${(()=>{if(isPlayed(g)||rf==="dome")return"";const t=ptypeOf(g);return t===PT_NONE?"":pBadge(t,rf,null).replace("class=\"pb","class=\"pb ptb");})()}${(()=>{const c=curWeek>=14&&!isPlayed(g)?[g.away,g.home].filter(t=>couldClinchTop(t,t===g.away?g.home:g.away)):[];return c.length?`<span class="clinchg">Pot. #1 Clinch: ${esc(c.join(", "))}</span>`:"";})()}${(()=>{const c=curWeek>=14&&!isPlayed(g)?[g.away,g.home].filter(t=>couldClinchDivision(t,t===g.away?g.home:g.away)):[];return c.length?`<span class="clinchg">Pot. Clinch: ${esc(c.join(", "))}</span>`:"";})()}${(()=>{const e=curWeek>=14&&!isPlayed(g)?[g.away,g.home].filter(t=>wouldBeEliminated(t,t===g.away?g.home:g.away)):[];return e.length?`<span class="elimg">Elim Game: ${esc(e.join(", "))}</span>`:"";})()}${(()=>{if(!isPlayed(g))return"";const o=gameOutcome(g);return o.top.map(t=>`<span class="clinchg done">Clinched ${esc(STD[t].div.slice(0,3))} #1 Seed: ${esc(t)}</span>`).join("")+o.div.map(t=>`<span class="clinchg done">Clinched ${esc(STD[t].div)}: ${esc(t)}</span>`).join("")+(o.elim.length?`<span class="elimg done">Eliminated: ${esc(o.elim.join(", "))}</span>`:"");})()}${DIV_OF[g.home]&&DIV_OF[g.home]===DIV_OF[g.away]?'<span class="riv">Division Rivals</span>':""}</div>
+      <div class="st"><div class="v">${esc(v.n)}</div><span class="roof ${R.cls}">${R.label}</span>${(()=>{if(isPlayed(g)||rf==="dome")return"";const t=ptypeOf(g);return t===PT_NONE?"":pBadge(t,rf,null).replace("class=\"pb","class=\"pb ptb");})()}${(()=>{const c=curWeek>=14&&curWeek===nowWeek&&!isPlayed(g)?[g.away,g.home].filter(t=>couldClinchTop(t,t===g.away?g.home:g.away)):[];return c.length?`<span class="clinchg">Pot. #1 Clinch: ${esc(c.join(", "))}</span>`:"";})()}${(()=>{const c=curWeek>=14&&curWeek===nowWeek&&!isPlayed(g)?[g.away,g.home].filter(t=>couldClinchDivision(t,t===g.away?g.home:g.away)):[];return c.length?`<span class="clinchg">Pot. Clinch: ${esc(c.join(", "))}</span>`:"";})()}${(()=>{const e=curWeek>=14&&curWeek===nowWeek&&!isPlayed(g)?[g.away,g.home].filter(t=>wouldBeEliminated(t,t===g.away?g.home:g.away)):[];return e.length?`<span class="elimg">Elim Game: ${esc(e.join(", "))}</span>`:"";})()}${(()=>{if(!isPlayed(g))return"";const o=gameOutcome(g);return o.top.map(t=>`<span class="clinchg done">Clinched ${esc(STD[t].div.slice(0,3))} #1 Seed: ${esc(t)}</span>`).join("")+o.div.map(t=>`<span class="clinchg done">Clinched ${esc(STD[t].div)}: ${esc(t)}</span>`).join("")+(o.elim.length?`<span class="elimg done">Eliminated: ${esc(o.elim.join(", "))}</span>`:"");})()}${DIV_OF[g.home]&&DIV_OF[g.home]===DIV_OF[g.away]?'<span class="riv">Division Rivals</span>':""}</div>
       <div class="bn${isLive(g)?" lvb":isPregame(g)?" pre":""}">${isLive(g)?'<span>LIVE</span>':isPregame(g)?`<span>PREGAME</span><span>·</span><span>Kickoff in <span class="cd${msToKick(g)<600000?" hot":""}" data-k="${esc(g.kickoff)}">${fmtCd(msToKick(g))}</span></span>`:""}</div>
       <div class="w${isPlayed(g)?" solo tall3":isLive(g)?" livep":rf==="dome"?" solo tall3":""}">${wxCells(g,rf)}</div>
       ${flags&&rf!=="dome"&&!isPlayed(g)?`<div class="flags" id="f-${esc(g.id)}">${flagsHtml(flags)}</div>`:""}
