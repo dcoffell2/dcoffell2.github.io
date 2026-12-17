@@ -1,0 +1,2042 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Political Meeting Agenda Builder v0.4.0</title>
+    <meta name="claude:search" content="A parliamentary meeting agenda builder. Add, reorder and lock agenda items with motion text, subcards for secondary motions, category time allocations, a live meeting timer and a printable layout. Dark slate and amber styling; similar to a Robert's Rules agenda planner.">
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Alpine.js -->
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <!-- SortableJS for Drag-and-Drop -->
+    <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.0/Sortable.min.js"></script>
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Inter:wght@300;400;500;600;700&family=Merriweather:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+
+    <style>
+        [x-cloak] { display: none !important; }
+        body { font-family: 'Inter', sans-serif; background-color: #f1f5f9; }
+        .font-parliamentary { font-family: 'Cinzel', serif; }
+        .font-serif-body { font-family: 'Merriweather', serif; }
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; }
+        ::-webkit-scrollbar-thumb { background: #94a3b8; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #64748b; }
+        .sortable-ghost { opacity: 0.4; background-color: #e2e8f0 !important; border: 2px dashed #0f172a !important; }
+        .sortable-chosen { background-color: #f8fafc; }
+        @media print {
+            body { background: white !important; color: black !important; font-size: 11pt; }
+            .no-print { display: none !important; }
+            .print-only { display: block !important; }
+            .page-break { page-break-before: always; }
+        }
+        .print-only { display: none; }
+    </style>
+</head>
+<body x-data="agendaApp()" x-effect="trackState()" @keydown.window="handleUndoKeys($event)" class="text-slate-800 min-h-screen flex flex-col antialiased">
+
+    <!-- STICKY TOP STACK: header, meeting details, allocations, controls -->
+    <div class="sticky top-0 z-30 no-print" style="background-color:#f1f5f9; display:flow-root;">
+    <!-- MAIN HEADER -->
+    <header class="bg-slate-900 text-white border-b-4 border-amber-500 shadow-md no-print">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-wrap justify-between items-center gap-4">
+            <div class="flex items-center space-x-3">
+                <div class="p-2 bg-amber-500 text-slate-900 rounded-lg shadow-inner">
+                    <i class="fa-solid fa-gavel text-xl"></i>
+                </div>
+                <div>
+                    <h1 class="text-xl font-bold tracking-wide font-parliamentary text-amber-400">Parliamentary Agenda Builder</h1>
+                    <p class="text-xs text-slate-300 font-light">Version 0.4.0 &bull; Subcards & Resolution Text Restored</p>
+                </div>
+            </div>
+
+            <!-- Header Action Buttons -->
+            <div class="flex items-center space-x-2 flex-wrap gap-y-2">
+                <button type="button" @click="openLiveRunner()" class="bg-amber-500 hover:bg-amber-600 text-slate-950 font-semibold px-3 py-1.5 rounded-lg text-sm transition flex items-center shadow-sm">
+                    <i class="fa-solid fa-play text-xs mr-1.5"></i> Live Runner
+                </button>
+                <button type="button" @click="showCategoryModal = true" class="bg-slate-800 hover:bg-slate-700 text-slate-100 px-3 py-1.5 rounded-lg text-sm border border-slate-700 transition flex items-center">
+                    <i class="fa-solid fa-tags text-xs mr-1.5 text-amber-400"></i> Manage Categories
+                </button>
+                <button type="button" @click="showRosterModal = true" class="bg-slate-800 hover:bg-slate-700 text-slate-100 px-3 py-1.5 rounded-lg text-sm border border-slate-700 transition flex items-center">
+                    <i class="fa-solid fa-users text-xs mr-1.5 text-amber-400"></i> Roster
+                    <span class="ml-1.5 text-[10px] font-mono bg-slate-700 px-1.5 py-0.5 rounded-full" x-text="roster.length"></span>
+                </button>
+                <button type="button" @click="showExportModal = true" class="bg-slate-800 hover:bg-slate-700 text-slate-100 px-3 py-1.5 rounded-lg text-sm border border-slate-700 transition flex items-center">
+                    <i class="fa-solid fa-file-export text-xs mr-1.5 text-amber-400"></i> Export / Import
+                </button>
+                <button type="button" @click="window.print()" class="bg-slate-800 hover:bg-slate-700 text-slate-100 px-3 py-1.5 rounded-lg text-sm border border-slate-700 transition flex items-center">
+                    <i class="fa-solid fa-print text-xs mr-1.5 text-slate-300"></i> Print Agenda
+                </button>
+            </div>
+        </div>
+    </header>
+
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8" style="padding-top:10px; display:flow-root;">
+        <!-- MEETING METADATA PANEL -->
+        <section class="bg-white rounded-xl shadow-sm border border-slate-200 no-print overflow-hidden" style="margin-bottom: 10px;">
+            <div @click="metadataOpen = !metadataOpen" class="bg-slate-800 px-5 py-3 text-white flex justify-between items-center cursor-pointer select-none">
+                <div class="flex items-center space-x-2">
+                    <i class="fa-solid fa-landmark text-amber-400"></i>
+                    <h2 class="font-bold text-base font-parliamentary tracking-wide">Meeting Details & Parliamentary Metadata</h2>
+                </div>
+                <div class="flex items-center space-x-3">
+                    <span class="text-xs text-slate-300 bg-slate-700 px-2.5 py-1 rounded-full font-mono" x-text="'Est. Adjournment: ' + calculatedAdjournmentTime()"></span>
+                    <i class="fa-solid" :class="metadataOpen ? 'fa-chevron-up' : 'fa-chevron-down'"></i>
+                </div>
+            </div>
+
+            <div x-show="metadataOpen" x-transition class="p-5 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 bg-slate-50">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1">Meeting Title</label>
+                    <input type="text" x-model="meeting.title" class="w-full bg-white border border-slate-300 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500 font-semibold">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1">Organization / Body</label>
+                    <input type="text" x-model="meeting.organization" class="w-full bg-white border border-slate-300 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1">Date</label>
+                    <input type="date" x-model="meeting.date" class="w-full bg-white border border-slate-300 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1">Start Time</label>
+                    <input type="time" x-model="meeting.startTime" class="w-full bg-white border border-slate-300 rounded-lg px-3 py-1.5 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-amber-500">
+                </div>
+            </div>
+        </section>
+
+        <!-- CATEGORY TIME BREAKDOWN & ACTIONS TOOLBAR -->
+        <div class="grid grid-cols-1 lg:grid-cols-4 gap-6 no-print" style="margin-bottom: 10px;">
+
+            <div class="lg:col-span-3 bg-white p-4 rounded-xl shadow-sm border border-slate-200">
+                <div class="flex justify-between items-center mb-3">
+                    <h3 class="text-xs font-bold text-slate-600 uppercase tracking-wider flex items-center">
+                        <i class="fa-solid fa-chart-pie mr-2 text-amber-600"></i> Category Time Allocations
+                    </h3>
+                    <span class="text-xs font-mono text-slate-500" x-text="calculateTotalMinutes() + ' Minutes Total'"></span>
+                </div>
+
+                <div class="h-3 w-full bg-slate-100 rounded-full overflow-hidden flex mb-3">
+                    <template x-for="cat in categories" :key="cat.id">
+                        <div x-show="getCategoryTotalMinutes(cat.name) > 0"
+                             :style="`width: ${calculateTotalMinutes() > 0 ? (getCategoryTotalMinutes(cat.name) / calculateTotalMinutes() * 100) : 0}%`"
+                             :class="cat.barColor || 'bg-slate-500'"
+                             class="h-full transition-all duration-300 relative group"
+                             :title="`${cat.name}: ${getCategoryTotalMinutes(cat.name)}m`">
+                        </div>
+                    </template>
+                </div>
+
+                <div class="flex flex-wrap gap-2">
+                    <template x-for="cat in categories" :key="cat.id">
+                        <div x-show="getCategoryTotalMinutes(cat.name) > 0" 
+                             class="px-2.5 py-1 rounded-md text-xs font-medium border flex items-center space-x-1"
+                             :class="cat.color">
+                            <span x-text="cat.name"></span>
+                            <span class="font-bold bg-white/60 px-1.5 rounded text-slate-900 font-mono text-[10px]" x-text="getCategoryTotalMinutes(cat.name) + 'm'"></span>
+                        </div>
+                    </template>
+                </div>
+            </div>
+
+            <div class="bg-slate-800 p-4 rounded-xl shadow-sm border border-slate-700 text-white flex flex-col justify-between space-y-3">
+                <div class="text-xs font-bold uppercase text-slate-400 tracking-wider flex justify-between items-center">
+                    <span>Order & Baseline Control</span>
+                    <i class="fa-solid fa-sliders text-amber-400"></i>
+                </div>
+                
+                <div class="flex flex-col space-y-2">
+                    <button type="button" @click="lockBaselineOrder()" class="w-full bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-bold py-2 px-3 rounded-lg transition flex items-center justify-center space-x-1.5 shadow-sm">
+                        <i class="fa-solid fa-lock"></i>
+                        <span>Lock Baseline Order</span>
+                    </button>
+                    <button type="button" @click="resetToBaselineOrder()" class="w-full bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs font-semibold py-2 px-3 rounded-lg transition flex items-center justify-center space-x-1.5 border border-slate-600">
+                        <i class="fa-solid fa-rotate-left"></i>
+                        <span>Reset Pre-Amendment Order</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- CONTROLS & FILTER BAR -->
+        <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 flex flex-col sm:flex-row justify-between items-center gap-4 no-print" style="margin-bottom: 10px;">
+            <div class="flex flex-wrap items-center gap-3 w-full sm:w-auto">
+                <button type="button" @click="openAddModal()" class="w-full sm:w-auto bg-slate-900 hover:bg-slate-800 text-white font-semibold text-sm px-4 py-2 rounded-lg transition shadow flex items-center justify-center space-x-2">
+                    <i class="fa-solid fa-plus text-amber-400"></i>
+                    <span>Add Agenda Item</span>
+                </button>
+
+                <div class="relative min-w-[180px]">
+                    <select x-model="categoryFilter" class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-xs font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-amber-500">
+                        <option value="ALL">All Categories</option>
+                        <template x-for="cat in categories" :key="cat.id">
+                            <option :value="cat.name" x-text="cat.name"></option>
+                        </template>
+                    </select>
+                </div>
+
+                <div class="relative flex-grow sm:flex-grow-0">
+                    <i class="fa-solid fa-magnifying-glass absolute left-3 top-2.5 text-slate-400 text-xs"></i>
+                    <input type="text" x-model="searchQuery" placeholder="Search items or speakers..." class="pl-8 pr-3 py-1.5 bg-slate-50 border border-slate-300 rounded-lg text-xs w-full focus:outline-none focus:ring-2 focus:ring-amber-500">
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2 w-full sm:w-auto">
+                <button type="button" @click="undo()" :disabled="!canUndo()" title="Undo (Ctrl/Cmd+Z)" class="bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 text-xs font-medium px-3 py-2 rounded-lg transition flex items-center justify-center space-x-1.5 disabled:opacity-40 disabled:cursor-not-allowed">
+                    <i class="fa-solid fa-rotate-left"></i>
+                    <span>Undo</span>
+                </button>
+                <button type="button" @click="redo()" :disabled="!canRedo()" title="Redo (Ctrl/Cmd+Shift+Z)" class="bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 text-xs font-medium px-3 py-2 rounded-lg transition flex items-center justify-center space-x-1.5 disabled:opacity-40 disabled:cursor-not-allowed">
+                    <i class="fa-solid fa-rotate-right"></i>
+                    <span>Redo</span>
+                </button>
+                            <button type="button" @click="copyAgendaMarkdown()" class="flex-grow sm:flex-grow-0 bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 text-xs font-medium px-3 py-2 rounded-lg transition flex items-center justify-center space-x-1.5">
+                <i class="fa-regular fa-copy"></i>
+                <span>Copy Plain Agenda</span>
+            </button>
+            </div>
+        </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification Banner -->
+    <div x-show="toast.show" x-transition class="fixed bottom-5 right-5 z-50 no-print" x-cloak>
+        <div class="bg-slate-900 text-white px-4 py-3 rounded-xl shadow-2xl border-l-4 border-amber-500 flex items-center space-x-3">
+            <i class="fa-solid fa-circle-info text-amber-400 text-lg"></i>
+            <span class="text-sm font-medium" x-text="toast.message"></span>
+            <button type="button" @click="toast.show = false" class="text-slate-400 hover:text-white ml-2">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+        </div>
+    </div>
+
+    <!-- MAIN BODY CONTAINER -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-0 pb-6 flex-grow w-full">
+
+        <!-- MAIN AGENDA CARDS LIST -->
+        <div class="no-print" id="agenda-items-container" style="display:flex; flex-direction:column; gap:8px;">
+            <template x-for="(item, index) in filteredItems()" :key="item.id">
+                <div class="bg-white rounded-xl shadow-sm border border-slate-200 transition-all hover:shadow-md overflow-hidden relative"
+                     :class="{ 'border-l-4 border-l-amber-500': item.locked, 'border-l-4 border-l-slate-800': !item.locked }">
+
+                    <!-- CARD HEADER -->
+                    <div class="p-4 bg-white flex flex-col md:flex-row justify-between items-start md:items-center gap-3">
+                        <div class="flex items-start space-x-3 w-full md:w-auto">
+                            <div class="drag-handle mt-1 cursor-grab text-slate-400 hover:text-slate-600 p-1 rounded"
+                                 :class="{ 'opacity-30 cursor-not-allowed': item.locked }">
+                                <i class="fa-solid fa-grip-vertical text-lg"></i>
+                            </div>
+
+                            <div>
+                                <div class="flex items-center space-x-2 flex-wrap gap-y-1">
+                                    <span class="font-parliamentary font-bold text-slate-900 text-lg" x-text="toRoman(index + 1) + '.'"></span>
+                                    <h3 class="font-bold text-slate-900 text-base" x-text="item.title"></h3>
+
+                                    <span x-show="item.motionText" class="bg-amber-100 text-amber-900 border border-amber-300 text-[10px] font-bold px-2 py-0.5 rounded-full flex items-center space-x-1">
+                                        <i class="fa-solid fa-file-lines text-[9px]"></i>
+                                        <span>MOTION ATTACHED</span>
+                                    </span>
+                                </div>
+
+                                <div class="flex items-center space-x-2 mt-1 flex-wrap gap-y-1">
+                                    <span class="px-2 py-0.5 rounded text-xs font-semibold border" :class="getCategoryStyle(item.category)" x-text="item.category"></span>
+                                    <span class="text-xs font-mono text-slate-600 bg-slate-100 px-2 py-0.5 rounded border border-slate-200">
+                                        <i class="fa-regular fa-clock text-slate-400 mr-1"></i>
+                                        <span x-text="item.duration + ' mins'"></span>
+                                    </span>
+                                    <span x-show="item.speaker" class="text-xs text-slate-600 bg-slate-50 px-2 py-0.5 rounded border border-slate-200">
+                                        <i class="fa-regular fa-user text-slate-400 mr-1"></i>
+                                        <span x-text="item.speaker"></span>
+                                    </span>
+
+                                    <!-- External Link Badge -->
+                                    <template x-if="item.documentUrl">
+                                        <a :href="item.documentUrl" target="_blank" class="text-xs text-blue-600 hover:text-blue-800 bg-blue-50 px-2 py-0.5 rounded border border-blue-200 flex items-center space-x-1">
+                                            <i class="fa-solid fa-link text-[10px]"></i>
+                                            <span>Document Link</span>
+                                        </a>
+                                    </template>
+
+                                    <!-- Dispensation Dropdown -->
+                                    <span class="text-xs font-semibold text-slate-500">Dispensation:</span>
+                                    <select x-model="item.dispensation" :disabled="item.locked" class="text-xs font-semibold px-2 py-0.5 rounded border border-slate-300 bg-slate-50 text-slate-700">
+                                        <option value="Pending">Pending</option>
+                                        <option value="Passed">Passed</option>
+                                        <option value="Defeated">Defeated</option>
+                                        <option value="Postponed - Indefinite">Postponed - Indefinite</option>
+                                        <option value="Postponed - Time Certain">Postponed - Time Certain</option>
+                                        <option value="Committed">Committed</option>
+                                        <option value="Tabled">Tabled</option>
+                                        <option value="Withdrawn">Withdrawn</option>
+                                        <option value="Struck">Struck</option>
+                                        <option value="Divided">Divided</option>
+                                        <option value="Substituted">Substituted</option>
+                                        <option value="Amended">Amended</option>
+                                        <option value="Unfinished">Unfinished</option>
+                                    </select>
+                                    <span x-show="item.confirmed" class="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full border align-middle " :class="item.confirmed?.pass ? 'bg-emerald-100 text-emerald-800 border-emerald-300' : 'bg-red-100 text-red-800 border-red-300'" :title="item.confirmed ? item.confirmed.label + ' \u2014 ' + item.confirmed.detail : ''"><span x-text="item.confirmed?.pass ? 'Pass' : 'Fail'"></span><span class="inline-flex items-center"><span class="px-1 rounded bg-emerald-200 text-emerald-900" x-text="item.confirmed?.yes"></span><span>-</span><span class="px-1 rounded bg-red-200 text-red-900" x-text="item.confirmed?.no"></span><span>-</span><span class="px-1 rounded bg-yellow-200 text-yellow-900" x-text="item.confirmed?.abstain"></span></span></span><span x-show="item.confirmed" class="text-[11px] text-slate-500" x-text="'Threshold: ' + item.confirmed?.label"></span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Card Action Buttons -->
+                        <div class="flex items-center space-x-1.5 self-end md:self-auto">
+                            <button type="button" @click="openMotionModal(item)" x-show="item.motionText || item.documentUrl" class="px-2.5 py-1 text-xs font-semibold rounded-lg bg-amber-50 text-amber-900 border border-amber-300 hover:bg-amber-100 flex items-center space-x-1">
+                                <i class="fa-solid fa-scroll text-amber-700"></i>
+                                <span>Read Text</span>
+                            </button>
+                            <button type="button" @click="toggleLock(item)" :disabled="!item.locked && (item.dispensation || 'Pending') === 'Pending'" :title="(!item.locked && (item.dispensation || 'Pending') === 'Pending') ? 'Set a dispensation before locking' : (item.locked ? 'Unlock' : 'Lock')" class="px-2.5 py-1 text-xs font-medium rounded-lg border flex items-center space-x-1 disabled:opacity-40 disabled:cursor-not-allowed" :class="item.locked ? 'bg-amber-50 text-amber-800 border-amber-300' : 'bg-slate-100 text-slate-700 border-slate-300'">
+                                <i class="fa-solid" :class="item.locked ? 'fa-lock text-amber-600' : 'fa-lock-open text-slate-500'"></i>
+                            </button>
+                            <button type="button" @click="openEditModal(item)" :disabled="item.locked" class="p-1.5 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-100 text-sm">
+                                <i class="fa-solid fa-pen-to-square"></i>
+                            </button>
+                            <button type="button" @click="deleteItem(item.id)" :disabled="item.locked" class="p-1.5 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 text-sm">
+                                <i class="fa-solid fa-trash-can"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Description & Motion Preview Text -->
+                    <div x-show="item.description || item.motionText" class="px-4 pb-3 text-xs text-slate-600 font-serif-body border-t border-slate-100 pt-2 space-y-1">
+                        <p x-show="item.description" class="italic" x-text="item.description"></p>
+                        <div x-show="item.motionText"
+                             x-data="{ open: false, overflow: false,
+                                       check() { const p = this.$refs.txt; if (!p || this.open) return; this.overflow = p.scrollHeight > p.clientHeight + 1; } }"
+                             x-init="$nextTick(() => check())"
+                             x-effect="item.motionText; $nextTick(() => check())"
+                             @resize.window.debounce.150ms="check()"
+                             class="bg-amber-50/60 rounded border border-amber-200 text-slate-800 text-[11px]" style="padding: 5px;">
+                            <div class="flex justify-between items-center">
+                                <strong class="font-sans text-[10px] text-amber-900 uppercase tracking-wider">Formal Motion / Resolution Text</strong>
+                                <button type="button" x-show="overflow" @click="open = !open" class="font-sans text-[10px] font-semibold text-amber-800 hover:text-amber-950 flex items-center space-x-1">
+                                    <span x-text="open ? 'Collapse' : 'Expand'"></span>
+                                    <i class="fa-solid text-[9px]" :class="open ? 'fa-chevron-up' : 'fa-chevron-down'"></i>
+                                </button>
+                            </div>
+                            <p x-ref="txt" class="whitespace-pre-wrap" :class="open ? '' : 'line-clamp-4'" x-text="item.motionText"></p>
+                        </div>
+                    </div>
+
+                    <!-- SECONDARY MOTIONS: read-only here; they are added and resolved in the Live Runner -->
+                    <div x-show="(item.subItems || []).length > 0" class="px-4 pb-3 border-t border-slate-100 pt-3 bg-slate-50/50">
+                        <div class="flex flex-wrap justify-between items-center mb-2 gap-1">
+                            <span class="text-[11px] font-bold text-slate-500 uppercase tracking-wider flex items-center">
+                                <i class="fa-solid fa-sitemap mr-1.5 text-slate-400"></i> Secondary Motions / Amendments (<span x-text="(item.subItems || []).length"></span>)
+                            </span>
+                            <span class="text-[10px] text-slate-400 italic">Added and resolved in the Live Runner</span>
+                        </div>
+
+                        <div class="space-y-2 pl-3 border-l-2 border-amber-400/60">
+                            <template x-for="(sub, sIdx) in (item.subItems || [])" :key="sub.id">
+                                <div class="p-2.5 bg-white rounded-lg border border-slate-200 shadow-sm space-y-2 text-xs">
+                                    <div class="flex justify-between items-start gap-2">
+                                        <div class="min-w-0">
+                                            <div class="flex items-center flex-wrap gap-x-2 gap-y-1">
+                                                <span class="font-mono font-bold text-slate-400 text-[10px]" x-text="toRoman(index + 1) + '.' + (sIdx + 1)"></span>
+                                                <span class="font-semibold text-slate-800 text-sm" x-text="sub.title"></span>
+                                            </div>
+                                            <div class="flex items-center flex-wrap gap-1.5 mt-1">
+                                                <span x-show="!sub.confirmed" class="text-[10px] font-bold px-2 py-0.5 rounded-full" :class="dispBadgeLight(sub.dispensation)" x-text="sub.dispensation || 'Pending'"></span><span x-show="sub.confirmed" class="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full border align-middle " :class="sub.confirmed?.pass ? 'bg-emerald-100 text-emerald-800 border-emerald-300' : 'bg-red-100 text-red-800 border-red-300'" :title="sub.confirmed ? sub.confirmed.label + ' \u2014 ' + sub.confirmed.detail : ''"><span x-text="sub.confirmed?.pass ? 'Pass' : 'Fail'"></span><span class="inline-flex items-center"><span class="px-1 rounded bg-emerald-200 text-emerald-900" x-text="sub.confirmed?.yes"></span><span>-</span><span class="px-1 rounded bg-red-200 text-red-900" x-text="sub.confirmed?.no"></span><span>-</span><span class="px-1 rounded bg-yellow-200 text-yellow-900" x-text="sub.confirmed?.abstain"></span></span></span><span x-show="sub.confirmed" class="text-[11px] text-slate-500" x-text="'Threshold: ' + sub.confirmed?.label"></span>
+                                                <span x-show="sub.speaker" class="text-[11px] text-slate-600 bg-slate-50 px-2 py-0.5 rounded border border-slate-200">
+                                                    <i class="fa-regular fa-user text-slate-400 mr-1"></i><span x-text="sub.speaker"></span>
+                                                </span>
+                                                <a x-show="sub.documentUrl" :href="sub.documentUrl" target="_blank" class="text-[11px] text-blue-600 hover:text-blue-800 bg-blue-50 px-2 py-0.5 rounded border border-blue-200 flex items-center space-x-1">
+                                                    <i class="fa-solid fa-link text-[10px]"></i><span>Document Link</span>
+                                                </a>
+                                            </div>
+                                        </div>
+                                        <button type="button" @click="openMotionModal(sub)" x-show="sub.motionText || sub.documentUrl" class="px-2 py-1 text-[11px] font-semibold rounded-lg bg-amber-50 text-amber-900 border border-amber-300 hover:bg-amber-100 flex items-center space-x-1 shrink-0">
+                                            <i class="fa-solid fa-scroll text-amber-700"></i><span>Read Text</span>
+                                        </button>
+                                    </div>
+
+                                    <div x-show="sub.motionText"
+                                         x-data="{ open: false, overflow: false,
+                                                   check() { const p = this.$refs.txt; if (!p || this.open) return; this.overflow = p.scrollHeight > p.clientHeight + 1; } }"
+                                         x-init="$nextTick(() => check())"
+                                         x-effect="sub.motionText; $nextTick(() => check())"
+                                         @resize.window.debounce.150ms="check()"
+                                         class="bg-amber-50/60 rounded border border-amber-200 text-slate-800 text-[11px]" style="padding: 5px;">
+                                        <div class="flex justify-between items-center">
+                                            <strong class="font-sans text-[10px] text-amber-900 uppercase tracking-wider">Motion / Resolution Text</strong>
+                                            <button type="button" x-show="overflow" @click="open = !open" class="font-sans text-[10px] font-semibold text-amber-800 hover:text-amber-950 flex items-center space-x-1">
+                                                <span x-text="open ? 'Collapse' : 'Expand'"></span>
+                                                <i class="fa-solid text-[9px]" :class="open ? 'fa-chevron-up' : 'fa-chevron-down'"></i>
+                                            </button>
+                                        </div>
+                                        <p x-ref="txt" class="whitespace-pre-wrap font-serif-body" :class="open ? '' : 'line-clamp-4'" x-text="sub.motionText"></p>
+                                    </div>
+
+                                    <!-- Second level: amendments to this amendment -->
+                                    <div x-show="(sub.subItems || []).length > 0" class="ml-3 pl-3 border-l-2 border-sky-300 space-y-1.5">
+                                        <div class="text-[10px] font-bold text-sky-700 uppercase tracking-wider flex items-center">
+                                            <i class="fa-solid fa-code-branch mr-1.5"></i> Amendments to this amendment
+                                        </div>
+                                        <template x-for="(child, cIdx) in (sub.subItems || [])" :key="child.id">
+                                            <div class="p-2 bg-sky-50/50 rounded-lg border border-sky-200 text-xs space-y-1">
+                                                <div class="flex justify-between items-start gap-2">
+                                                    <div class="min-w-0">
+                                                        <span class="font-mono font-bold text-slate-400 text-[10px] mr-1" x-text="toRoman(index + 1) + '.' + (sIdx + 1) + '.' + (cIdx + 1)"></span>
+                                                        <span class="font-semibold text-slate-800" x-text="child.title"></span>
+                                                        <span x-show="child.speaker" class="ml-1 text-[11px] text-slate-500"><i class="fa-regular fa-user text-slate-400 mr-1"></i><span x-text="child.speaker"></span></span>
+                                                    </div>
+                                                    <div class="flex items-center space-x-1.5 shrink-0">
+                                                        <button type="button" @click="openMotionModal(child)" x-show="child.motionText" class="px-2 py-0.5 text-[10px] font-semibold rounded-lg bg-amber-50 text-amber-900 border border-amber-300 hover:bg-amber-100">Read Text</button>
+                                                        <span x-show="!child.confirmed" class="text-[10px] font-bold px-2 py-0.5 rounded-full" :class="dispBadgeLight(child.dispensation)" x-text="child.dispensation || 'Pending'"></span><span x-show="child.confirmed" class="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full border align-middle " :class="child.confirmed?.pass ? 'bg-emerald-100 text-emerald-800 border-emerald-300' : 'bg-red-100 text-red-800 border-red-300'" :title="child.confirmed ? child.confirmed.label + ' \u2014 ' + child.confirmed.detail : ''"><span x-text="child.confirmed?.pass ? 'Pass' : 'Fail'"></span><span class="inline-flex items-center"><span class="px-1 rounded bg-emerald-200 text-emerald-900" x-text="child.confirmed?.yes"></span><span>-</span><span class="px-1 rounded bg-red-200 text-red-900" x-text="child.confirmed?.no"></span><span>-</span><span class="px-1 rounded bg-yellow-200 text-yellow-900" x-text="child.confirmed?.abstain"></span></span></span><span x-show="child.confirmed" class="text-[11px] text-slate-500" x-text="'Threshold: ' + child.confirmed?.label"></span>
+                                                    </div>
+                                                </div>
+                                                <p x-show="child.motionText" class="whitespace-pre-wrap font-serif-body text-[11px] text-slate-700 line-clamp-4" x-text="child.motionText"></p>
+                                            </div>
+                                        </template>
+                                    </div>
+                                </div>
+                            </template>
+                        </div>
+                    </div>
+                </div>
+            </template>
+        </div>
+
+        <!-- PRINTABLE FORMAL PARLIAMENTARY LAYOUT -->
+        <div class="print-only">
+            <div class="text-center border-b-2 border-slate-900 pb-4 mb-6">
+                <h1 class="text-2xl font-bold font-parliamentary uppercase tracking-wider text-slate-900" x-text="meeting.title"></h1>
+                <p class="text-sm font-semibold uppercase text-slate-700 mt-1" x-text="meeting.organization"></p>
+            </div>
+            <div class="space-y-4 font-serif-body">
+                <template x-for="(item, index) in items" :key="'print-' + item.id">
+                    <div class="border-b border-slate-200 pb-3">
+                        <div class="flex justify-between items-baseline">
+                            <span class="font-bold text-slate-900" x-text="toRoman(index + 1) + '. ' + item.title"></span>
+                            <span class="text-xs font-mono" x-text="item.duration + ' min'"></span>
+                        </div>
+                        <p x-show="item.confirmed" class="text-xs font-semibold text-slate-800 mt-1" x-text="dispText(item)"></p>
+                        <p x-show="item.description" class="text-xs text-slate-700 mt-1 italic" x-text="item.description"></p>
+                        <div x-show="item.motionText" class="mt-2 p-3 border-l-2 border-slate-800 bg-slate-50 text-xs font-serif-body whitespace-pre-wrap">
+                            <strong>Proposed Motion Text:</strong>
+                            <p x-text="item.motionText"></p>
+                        </div>
+
+                        <!-- Subcards in Print Layout -->
+                        <template x-for="(sub, sIdx) in (item.subItems || [])" :key="'print-sub-' + sub.id">
+                            <div class="ml-6 mt-2 pt-2 border-t border-slate-100 text-xs">
+                                <span class="font-bold text-slate-800" x-text="toRoman(index + 1) + '.' + (sIdx + 1) + ' ' + sub.title"></span>
+                                <span class="ml-2 px-1.5 py-0.5 rounded bg-slate-100 text-[10px]" x-text="dispText(sub)"></span>
+                                <p x-show="sub.motionText" class="mt-1 text-slate-600 font-serif-body italic" x-text="sub.motionText"></p>
+                                <template x-for="(child, cIdx) in (sub.subItems || [])" :key="'print-child-' + child.id">
+                                    <div class="ml-6 mt-1 pt-1 border-t border-slate-100">
+                                        <span class="font-bold text-slate-800" x-text="toRoman(index + 1) + '.' + (sIdx + 1) + '.' + (cIdx + 1) + ' ' + child.title"></span>
+                                        <span class="ml-2 px-1.5 py-0.5 rounded bg-slate-100 text-[10px]" x-text="dispText(child)"></span>
+                                        <p x-show="child.motionText" class="mt-1 text-slate-600 font-serif-body italic" x-text="child.motionText"></p>
+                                    </div>
+                                </template>
+                            </div>
+                        </template>
+                    </div>
+                </template>
+            </div>
+        </div>
+    </main>
+
+    <!-- MODAL: CATEGORY MANAGEMENT -->
+    <div x-show="showCategoryModal" class="fixed inset-0 z-50 overflow-y-auto no-print" x-cloak>
+        <div class="flex items-center justify-center min-h-screen px-4 pt-4 pb-20 text-center sm:block sm:p-0">
+            <div @click="showCategoryModal = false" class="fixed inset-0 transition-opacity bg-slate-900 bg-opacity-75"></div>
+            <span class="hidden sm:inline-block sm:align-middle sm:h-screen">&#8203;</span>
+
+            <div class="inline-block align-bottom bg-white rounded-xl text-left overflow-hidden shadow-2xl transform transition-all sm:my-8 sm:align-middle sm:max-w-lg sm:w-full border border-slate-200">
+                <div class="bg-slate-900 px-6 py-4 text-white flex justify-between items-center">
+                    <h3 class="text-base font-bold font-parliamentary">Manage Categories & Colors</h3>
+                    <button type="button" @click="showCategoryModal = false" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
+                </div>
+
+                <div class="p-6 space-y-4">
+                    <div class="space-y-3 bg-slate-50 p-3.5 rounded-lg border border-slate-200">
+                        <div class="flex items-center space-x-2">
+                            <input type="text" x-model="newCategoryName" placeholder="New category name..." class="flex-grow bg-white border border-slate-300 rounded-md px-3 py-1.5 text-xs font-medium">
+                            <button type="button" @click="addCategory()" class="bg-slate-900 text-white text-xs font-semibold px-3 py-1.5 rounded-md hover:bg-slate-800">Add Category</button>
+                        </div>
+
+                        <div>
+                            <label class="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1.5">Select Tag Color Swatch</label>
+                            <div class="flex flex-wrap gap-1.5">
+                                <template x-for="(preset, idx) in colorPresets" :key="idx">
+                                    <button type="button" @click="selectedColorIdx = idx" class="w-6 h-6 rounded-full border-2 transition-transform transform hover:scale-110 flex items-center justify-center" :class="[preset.barColor, selectedColorIdx === idx ? 'border-slate-900 scale-110 shadow-sm' : 'border-transparent opacity-80']" :title="preset.name">
+                                        <i x-show="selectedColorIdx === idx" class="fa-solid fa-check text-[10px] text-white"></i>
+                                    </button>
+                                </template>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="max-h-60 overflow-y-auto space-y-2 pr-1">
+                        <template x-for="cat in categories" :key="cat.id">
+                            <div class="flex justify-between items-center p-2.5 bg-white border border-slate-200 rounded-lg">
+                                <div class="flex items-center space-x-2">
+                                    <span class="px-2.5 py-0.5 rounded text-xs font-semibold border" :class="cat.color" x-text="cat.name"></span>
+                                    <span class="text-[10px] text-slate-400" x-text="getCategoryUsageCount(cat.name) + ' items'"></span>
+                                </div>
+
+                                <div class="flex items-center space-x-2">
+                                    <select :value="getPresetIdx(cat)" @change="updateCategoryColor(cat, Number($event.target.value))" class="text-xs border border-slate-200 rounded px-2 py-0.5 bg-slate-50 text-slate-700">
+                                        <template x-for="(preset, pIdx) in colorPresets" :key="pIdx">
+                                            <option :value="pIdx" x-text="preset.name" :selected="cat.color === preset.color"></option>
+                                        </template>
+                                    </select>
+                                    <button type="button" @click="deleteCategory(cat)" :disabled="categories.length <= 1" class="text-slate-400 hover:text-red-600 p-1">
+                                        <i class="fa-solid fa-trash-can text-xs"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </template>
+                    </div>
+                </div>
+
+                <div class="bg-slate-100 px-6 py-3 flex justify-end">
+                    <button type="button" @click="showCategoryModal = false" class="bg-slate-800 text-white text-xs font-semibold px-4 py-2 rounded-lg hover:bg-slate-700">Done</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: ADD / EDIT AGENDA ITEM -->
+    <div x-show="showAddModal || showEditModal" class="fixed inset-0 z-50 overflow-y-auto no-print" x-cloak>
+        <div class="flex items-center justify-center min-h-screen px-4 pt-4 pb-20 text-center sm:block sm:p-0">
+            <div @click="closeItemModal()" class="fixed inset-0 bg-slate-900 bg-opacity-75"></div>
+            <span class="hidden sm:inline-block sm:align-middle sm:h-screen">&#8203;</span>
+
+            <div class="inline-block align-bottom bg-white rounded-xl text-left overflow-hidden shadow-2xl transform transition-all sm:my-8 sm:align-middle sm:max-w-2xl sm:w-full border border-slate-200">
+                <div class="bg-slate-900 px-6 py-4 text-white flex justify-between items-center">
+                    <h3 class="text-base font-bold font-parliamentary" x-text="showEditModal ? 'Edit Agenda Item & Resolution Text' : 'Add Agenda Item & Motion Text'"></h3>
+                    <button type="button" @click="closeItemModal()" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
+                </div>
+
+                <form @submit.prevent="saveItem()" class="p-6 space-y-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">Item Title *</label>
+                        <input type="text" x-model="itemForm.title" required class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-xs font-medium">
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">Category</label>
+                            <select x-model="itemForm.category" class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-xs font-medium">
+                                <template x-for="cat in categories" :key="cat.id">
+                                    <option :value="cat.name" x-text="cat.name"></option>
+                                </template>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">Duration (Minutes)</label>
+                            <input type="number" min="1" x-model.number="itemForm.duration" required class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-xs font-mono">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">Presenter / Movant</label>
+                            <input type="text" x-model="itemForm.speaker" placeholder="e.g. Director Shelby" class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-xs">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">Linked Document URL</label>
+                            <input type="url" x-model="itemForm.documentUrl" placeholder="https://..." class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-xs">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">Full Motion or Resolution Text (Optional)</label>
+                        <textarea x-model="itemForm.motionText" rows="5" placeholder="WHEREAS, ... ; BE IT RESOLVED, that ..." class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-xs font-serif-body"></textarea>
+                    </div>
+
+                    <div class="bg-slate-100 px-6 py-3 -mx-6 -mb-6 flex justify-end space-x-2 border-t border-slate-200 mt-6">
+                        <button type="button" @click="closeItemModal()" class="px-4 py-2 border border-slate-300 rounded-lg text-xs font-semibold text-slate-700 hover:bg-slate-200">Cancel</button>
+                        <button type="submit" class="px-4 py-2 bg-amber-500 hover:bg-amber-600 text-slate-950 rounded-lg text-xs font-bold shadow">Save Item</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: MOTION TEXT FOCUS READER -->
+    <div x-show="showMotionModal" class="fixed inset-0 z-50 overflow-y-auto no-print" x-cloak>
+        <div class="flex items-center justify-center min-h-screen px-4 pt-4 pb-20 text-center sm:block sm:p-0">
+            <div @click="showMotionModal = false" class="fixed inset-0 bg-slate-900 bg-opacity-80"></div>
+            <span class="hidden sm:inline-block sm:align-middle sm:h-screen">&#8203;</span>
+
+            <div class="inline-block align-bottom bg-white rounded-xl text-left overflow-hidden shadow-2xl transform transition-all sm:my-8 sm:align-middle sm:max-w-2xl sm:w-full border border-slate-200">
+                <div class="bg-slate-900 px-6 py-4 text-white flex justify-between items-center border-b-2 border-amber-500">
+                    <div class="flex items-center space-x-2">
+                        <i class="fa-solid fa-scroll text-amber-400"></i>
+                        <h3 class="text-base font-bold font-parliamentary text-amber-400">Formal Motion & Resolution Reader</h3>
+                    </div>
+                    <button type="button" @click="showMotionModal = false" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
+                </div>
+
+                <div class="p-6 space-y-4">
+                    <template x-if="selectedMotionItem">
+                        <div>
+                            <h2 class="text-lg font-bold text-slate-900 font-parliamentary mb-1" x-text="selectedMotionItem?.title || ''"></h2>
+                            <p class="text-xs text-slate-500 font-mono mb-4" x-text="'Movant/Speaker: ' + (selectedMotionItem?.speaker || 'N/A')"></p>
+
+                            <div x-show="selectedMotionItem?.motionText" class="bg-amber-50 p-4 rounded-xl border border-amber-200 text-slate-900 font-serif-body text-sm leading-relaxed whitespace-pre-wrap" x-text="selectedMotionItem?.motionText || ''"></div>
+
+                            <div x-show="selectedMotionItem?.documentUrl" class="mt-4 p-3 bg-slate-50 border border-slate-200 rounded-lg flex justify-between items-center">
+                                <span class="text-xs font-medium text-slate-700">Attached Reference Document</span>
+                                <a :href="selectedMotionItem?.documentUrl || '#'" target="_blank" class="bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold px-3 py-1.5 rounded-lg flex items-center space-x-1.5">
+                                    <i class="fa-solid fa-external-link text-[10px]"></i>
+                                    <span>Open External Document</span>
+                                </a>
+                            </div>
+                        </div>
+                    </template>
+                </div>
+
+                <div class="bg-slate-100 px-6 py-3 flex justify-end">
+                    <button type="button" @click="showMotionModal = false" class="bg-slate-800 text-white text-xs font-semibold px-4 py-2 rounded-lg">Close Reader</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: LIVE MEETING RUNNER OVERLAY -->
+    <div x-show="showLiveRunner" class="fixed inset-0 z-50 overflow-y-auto bg-slate-950 text-white no-print" x-cloak>
+        <div class="min-h-screen flex flex-col p-6">
+            <div class="flex justify-between items-center border-b border-slate-800 pb-4 mb-6">
+                <div class="flex items-center space-x-3">
+                    <span class="bg-red-600 text-white font-bold text-xs px-2.5 py-1 rounded-full animate-pulse">LIVE SESSION</span>
+                    <h2 class="text-xl font-bold font-parliamentary text-amber-400" x-text="meeting.title"></h2>
+                </div>
+                <div class="flex items-center space-x-2">
+                    <button type="button" @click="showRosterModal = true" class="bg-slate-800 hover:bg-slate-700 text-amber-400 px-4 py-2 rounded-lg text-xs font-bold border border-slate-700">
+                        <i class="fa-solid fa-users mr-1.5"></i> Roll Call
+                        <span class="ml-1 font-mono text-slate-300" x-text="presentVotingCount() + '/' + votingCount()"></span>
+                    </button>
+                    <button type="button" @click="closeLiveRunner()" class="bg-slate-800 hover:bg-slate-700 text-slate-300 px-4 py-2 rounded-lg text-xs font-bold border border-slate-700">
+                    <i class="fa-solid fa-xmark mr-1.5"></i> Exit Live View
+                </button>
+                </div>
+            </div>
+
+            <template x-if="items.length > 0 && liveIndex < items.length">
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-8 flex-grow">
+                    <div class="lg:col-span-2 space-y-6">
+                        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-2xl">
+                            <div class="flex justify-between items-center text-xs text-slate-400 mb-2">
+                                <span class="uppercase tracking-widest font-semibold" x-text="'Item ' + (liveIndex + 1) + ' of ' + items.length"></span>
+                                <span class="px-2.5 py-1 rounded bg-slate-800 text-amber-400 font-semibold" x-text="items[liveIndex]?.category || ''"></span>
+                            </div>
+
+                            <h1 class="text-3xl font-bold font-parliamentary text-white mb-2" x-text="items[liveIndex]?.title || ''"></h1>
+                            <p x-show="items[liveIndex]?.speaker" class="text-sm text-slate-300 mb-4">
+                                Presenter: <strong class="text-white" x-text="items[liveIndex]?.speaker || ''"></strong>
+                            </p>
+
+                            <div x-show="items[liveIndex]?.motionText" class="bg-slate-950 p-4 rounded-xl border border-slate-800 text-amber-300 font-serif-body text-xs mb-6 whitespace-pre-wrap" x-text="items[liveIndex]?.motionText || ''"></div>
+
+                            <div class="bg-slate-950 rounded-2xl p-6 border border-slate-800 text-center">
+                                <div class="text-xs uppercase text-slate-500 mb-1">Time Remaining</div>
+                                <div class="text-6xl font-mono font-bold mb-1 transition-colors"
+                                     :class="timerSeconds === 0 ? 'text-red-500 animate-pulse' : (timerSeconds <= 60 ? 'text-red-400' : 'text-amber-400')"
+                                     x-text="formatTimer(timerSeconds)"></div>
+                                <div class="h-5 mb-3 text-xs font-semibold">
+                                    <span x-show="timerSeconds === 0" class="text-red-400 uppercase tracking-widest">Time Expired</span>
+                                    <span x-show="timerSeconds > 0 && extraSeconds > 0" class="text-emerald-400" x-text="'Extended +' + (extraSeconds / 60) + ' min'"></span>
+                                </div>
+                                <div class="flex justify-center space-x-3">
+                                    <button type="button" @click="toggleTimer()" :disabled="timerSeconds === 0" class="px-6 py-2.5 rounded-xl text-sm font-bold bg-amber-500 text-slate-950 disabled:opacity-40">
+                                        <span x-text="timerRunning ? 'Pause' : 'Start'"></span>
+                                    </button>
+                                    <button type="button" @click="resetTimer()" class="px-4 py-2.5 bg-slate-800 text-slate-300 rounded-xl text-sm">Reset</button>
+                                </div>
+                                <div class="mt-4 pt-4 border-t border-slate-800">
+                                    <div class="text-[10px] uppercase tracking-widest text-slate-500 mb-2">Motion to Extend (Passed)</div>
+                                    <div class="flex justify-center space-x-2">
+                                        <button type="button" @click="addTime(1)" class="px-4 py-2 rounded-lg text-sm font-bold bg-slate-800 hover:bg-slate-700 text-emerald-400 border border-slate-700">+1 min</button>
+                                        <button type="button" @click="addTime(2)" class="px-4 py-2 rounded-lg text-sm font-bold bg-slate-800 hover:bg-slate-700 text-emerald-400 border border-slate-700">+2 min</button>
+                                        <button type="button" @click="addTime(5)" class="px-4 py-2 rounded-lg text-sm font-bold bg-slate-800 hover:bg-slate-700 text-emerald-400 border border-slate-700">+5 min</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Secondary motions on the active item -->
+                        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
+                            <div class="flex justify-between items-center">
+                                <div class="text-[10px] uppercase tracking-widest text-slate-500 font-bold">Secondary Motions (dispose before main question)</div>
+                                <button type="button" @click="openSecondaryModal()" class="px-3 py-1 rounded-lg text-xs font-bold bg-amber-500 hover:bg-amber-600 text-slate-950">
+                                    <i class="fa-solid fa-plus mr-1"></i>Add Secondary Motion
+                                </button>
+                            </div>
+                            <div x-show="(items[liveIndex]?.subItems || []).length === 0" class="text-xs text-slate-500 italic">None pending on this item.</div>
+                            <template x-for="(sub, sIdx) in (items[liveIndex]?.subItems || [])" :key="'live-sub-' + sub.id">
+                                <div class="rounded-xl border p-3 space-y-2"
+                                     :class="currentMotionId() === sub.id ? 'border-amber-500 bg-amber-500/10' : 'border-slate-800 bg-slate-950'">
+                                    <div class="flex justify-between items-start gap-2">
+                                        <div>
+                                            <div class="text-sm font-bold text-white">
+                                                <span class="font-mono text-slate-500 mr-1" x-text="toRoman(liveIndex + 1) + '.' + (sIdx + 1)"></span>
+                                                <span x-text="sub.title"></span><span x-show="resultOf(sub)" class="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full border align-middle ml-1" :class="resultOf(sub)?.pass ? 'bg-emerald-100 text-emerald-800 border-emerald-300' : 'bg-red-100 text-red-800 border-red-300'" :title="resultOf(sub) ? resultOf(sub).label + ' \u2014 ' + resultOf(sub).detail : ''"><span x-text="resultOf(sub)?.pass ? 'Pass' : 'Fail'"></span><span class="inline-flex items-center"><span class="px-1 rounded bg-emerald-200 text-emerald-900" x-text="resultOf(sub)?.yes"></span><span>-</span><span class="px-1 rounded bg-red-200 text-red-900" x-text="resultOf(sub)?.no"></span><span>-</span><span class="px-1 rounded bg-yellow-200 text-yellow-900" x-text="resultOf(sub)?.abstain"></span></span></span>
+                                            </div>
+                                            <div x-show="sub.speaker" class="text-[11px] text-slate-400" x-text="'Mover: ' + sub.speaker"></div>
+                                        </div>
+                                        <span x-show="!sub.confirmed" class="text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0" :class="dispBadge(sub.dispensation)" x-text="sub.dispensation"></span>
+                                    </div>
+                                    <div x-show="sub.motionText" class="text-xs text-amber-300 font-serif-body whitespace-pre-wrap bg-slate-950 border border-slate-800 rounded-lg p-2" x-text="sub.motionText"></div>
+                                    <div class="flex flex-wrap gap-1.5">
+                                        <button type="button" @click="resolveSub(sub, 'Passed')" class="px-3 py-1 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white">Pass</button>
+                                        <button type="button" @click="resolveSub(sub, 'Defeated')" class="px-3 py-1 rounded-lg text-xs font-bold bg-red-600 hover:bg-red-500 text-white">Fail</button>
+                                        <button type="button" @click="resolveSub(sub, 'Withdrawn')" class="px-3 py-1 rounded-lg text-xs font-bold bg-slate-700 hover:bg-slate-600 text-slate-100">Withdraw</button>
+                                        <button type="button" @click="resolveSub(sub, 'Pending')" class="px-3 py-1 rounded-lg text-xs font-medium text-slate-400 hover:text-white border border-slate-700">Undo</button>
+                                        <button type="button" @click="openVoteFor(sub)" class="px-3 py-1 rounded-lg text-xs font-bold bg-sky-600 hover:bg-sky-500 text-white"><i class="fa-solid fa-check-to-slot mr-1"></i>Vote</button>
+                                        <button type="button" x-show="voteResult(sub) && !sub.confirmed" @click="confirmSub(sub)" class="px-3 py-1 rounded-lg text-xs font-bold bg-amber-500 hover:bg-amber-400 text-slate-950"><i class="fa-solid fa-lock mr-1"></i>Confirm Result</button>
+                                        <button type="button" x-show="(sub.dispensation || 'Pending') === 'Pending'" @click="openAmendModal(sub)" class="px-3 py-1 rounded-lg text-xs font-bold bg-sky-700 hover:bg-sky-600 text-white ml-auto">
+                                            <i class="fa-solid fa-code-branch mr-1"></i>Amend the Amendment
+                                        </button>
+                                    </div>
+
+                                    <!-- Amendments to this amendment (second-level) -->
+                                    <div x-show="(sub.subItems || []).length > 0" class="ml-3 pl-3 border-l-2 border-sky-700 space-y-2">
+                                        <template x-for="(child, cIdx) in (sub.subItems || [])" :key="'live-child-' + child.id">
+                                            <div class="rounded-lg border p-2.5 space-y-2" :class="currentMotionId() === child.id ? 'border-sky-400 bg-sky-500/10' : 'border-slate-800 bg-slate-950'">
+                                                <div class="flex justify-between items-start gap-2">
+                                                    <div>
+                                                        <div class="text-xs font-bold text-white">
+                                                            <span class="font-mono text-slate-500 mr-1" x-text="toRoman(liveIndex + 1) + '.' + (sIdx + 1) + '.' + (cIdx + 1)"></span>
+                                                            <span x-text="child.title"></span><span x-show="resultOf(child)" class="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full border align-middle ml-1" :class="resultOf(child)?.pass ? 'bg-emerald-100 text-emerald-800 border-emerald-300' : 'bg-red-100 text-red-800 border-red-300'" :title="resultOf(child) ? resultOf(child).label + ' \u2014 ' + resultOf(child).detail : ''"><span x-text="resultOf(child)?.pass ? 'Pass' : 'Fail'"></span><span class="inline-flex items-center"><span class="px-1 rounded bg-emerald-200 text-emerald-900" x-text="resultOf(child)?.yes"></span><span>-</span><span class="px-1 rounded bg-red-200 text-red-900" x-text="resultOf(child)?.no"></span><span>-</span><span class="px-1 rounded bg-yellow-200 text-yellow-900" x-text="resultOf(child)?.abstain"></span></span></span>
+                                                        </div>
+                                                        <div x-show="child.speaker" class="text-[11px] text-slate-400" x-text="'Mover: ' + child.speaker"></div>
+                                                    </div>
+                                                    <span x-show="!child.confirmed" class="text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0" :class="dispBadge(child.dispensation)" x-text="child.dispensation"></span>
+                                                </div>
+                                                <div x-show="child.motionText" class="text-xs text-sky-200 font-serif-body whitespace-pre-wrap bg-slate-950 border border-slate-800 rounded-lg p-2" x-text="child.motionText"></div>
+                                                <div class="flex flex-wrap gap-1.5">
+                                                    <button type="button" @click="resolveChild(child, 'Passed')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-emerald-600 hover:bg-emerald-500 text-white">Pass</button>
+                                                    <button type="button" @click="resolveChild(child, 'Defeated')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-red-600 hover:bg-red-500 text-white">Fail</button>
+                                                    <button type="button" @click="resolveChild(child, 'Withdrawn')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-700 hover:bg-slate-600 text-slate-100">Withdraw</button>
+                                                    <button type="button" @click="resolveChild(child, 'Pending')" class="px-2.5 py-1 rounded-lg text-[11px] font-medium text-slate-400 hover:text-white border border-slate-700">Undo</button>
+                                                    <button type="button" @click="openVoteFor(child)" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-sky-600 hover:bg-sky-500 text-white"><i class="fa-solid fa-check-to-slot mr-1"></i>Vote</button>
+                                                    <button type="button" x-show="voteResult(child) && !child.confirmed" @click="confirmChild(child)" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-amber-500 hover:bg-amber-400 text-slate-950"><i class="fa-solid fa-lock mr-1"></i>Confirm Result</button>
+                                                </div>
+                                            </div>
+                                        </template>
+                                    </div>
+                                </div>
+                            </template>
+                        </div>
+
+                        <!-- Main item disposition -->
+                        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
+                            <div class="flex justify-between items-center gap-2">
+                                <div class="text-[10px] uppercase tracking-widest text-slate-500 font-bold">Main Question</div>
+                                <div class="flex items-center gap-2">
+                                    <span x-show="voteRecordedCount(items[liveIndex]) > 0" class="text-[10px] text-slate-400 font-mono" x-text="voteRecordedCount(items[liveIndex]) + '/' + voteEligible(items[liveIndex]).length + ' voted'"></span>
+                                    <div x-show="!showVoteModal && voteRecordedCount(items[liveIndex]) > 0" class="flex items-center gap-1">
+                                        <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-600 text-white" title="Yes votes" x-text="'Yes ' + voteTally(items[liveIndex]).Yes"></span>
+                                        <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-red-600 text-white" title="No votes" x-text="'No ' + voteTally(items[liveIndex]).No"></span>
+                                        <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-yellow-400 text-slate-900" title="Abstentions" x-text="'Abstain ' + voteTally(items[liveIndex]).Abstain"></span>
+                                        <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-black text-white border border-slate-600" title="Eligible voters who have not voted" x-text="'No Vote ' + voteTally(items[liveIndex]).none"></span>
+                                    </div>
+                                    <button type="button" @click="openVote()" class="px-3 py-1 rounded-lg text-xs font-bold bg-sky-600 hover:bg-sky-500 text-white">
+                                        <i class="fa-solid fa-check-to-slot mr-1"></i>Open Vote
+                                    </button>
+                                    <button type="button" x-show="voteResult(items[liveIndex]) && !items[liveIndex]?.confirmed" @click="confirmMain()" class="px-3 py-1 rounded-lg text-xs font-bold bg-amber-500 hover:bg-amber-400 text-slate-950"><i class="fa-solid fa-lock mr-1"></i>Confirm Result</button>
+                                    <button type="button" x-show="items[liveIndex]?.confirmed" @click="unlockResult(items[liveIndex])" class="px-3 py-1 rounded-lg text-xs font-medium text-slate-300 hover:text-white border border-slate-600" title="Result confirmed — click to unlock"><i class="fa-solid fa-lock text-amber-400 mr-1"></i>Confirmed · Unlock</button>
+                                </div>
+                            </div>
+                            <div x-show="voteResult(items[liveIndex])" class="rounded-lg border px-3 py-2 text-xs"
+                                 :class="voteResult(items[liveIndex])?.pass ? 'bg-emerald-600/15 border-emerald-500/50 text-emerald-200' : 'bg-red-600/15 border-red-500/50 text-red-200'">
+                                <div class="font-bold" x-text="voteResult(items[liveIndex])?.pass ? 'The motion PASSES' : 'The motion FAILS'"></div>
+                                <div class="font-mono text-[11px]" x-text="'Yes ' + voteResult(items[liveIndex])?.yes + ' \u00b7 No ' + voteResult(items[liveIndex])?.no + ' \u00b7 Abstain ' + voteResult(items[liveIndex])?.abstain"></div>
+                                <div class="text-[11px] opacity-80" x-text="'Threshold: ' + voteResult(items[liveIndex])?.label + ' (' + voteResult(items[liveIndex])?.detail + ')'"></div>
+                            </div>
+                            <div x-show="!voteResult(items[liveIndex])" class="text-[11px] text-slate-500" x-text="'Threshold: ' + thresholdLabel(items[liveIndex])"></div>
+                            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                                <button type="button" @click="resolveMain('Passed')" :class="overrideKey === items[liveIndex]?.id + ':Passed' ? 'ring-4 ring-amber-400' : ''" class="bg-emerald-600 hover:bg-emerald-500 text-white py-3 rounded-xl font-bold text-sm">Pass &amp; Next</button>
+                                <button type="button" @click="resolveMain('Defeated')" :class="overrideKey === items[liveIndex]?.id + ':Defeated' ? 'ring-4 ring-amber-400' : ''" class="bg-red-600 hover:bg-red-500 text-white py-3 rounded-xl font-bold text-sm">Fail &amp; Next</button>
+                                <button type="button" @click="resolveMain('Postponed - Indefinite')" class="bg-slate-700 hover:bg-slate-600 text-slate-100 py-3 rounded-xl font-bold text-xs leading-tight">Postpone Indefinitely &amp; Next</button>
+                                <button type="button" @click="resolveMain('Postponed - Time Certain')" class="bg-slate-700 hover:bg-slate-600 text-slate-100 py-3 rounded-xl font-bold text-xs leading-tight">Postpone to Time Certain &amp; Next</button>
+                            </div>
+                            <div class="flex space-x-2">
+                                <button type="button" @click="prevLiveItem()" class="bg-slate-800 text-slate-300 px-4 py-2 rounded-xl font-semibold text-xs">Back</button>
+                                <button type="button" @click="nextLiveItem()" class="bg-slate-800 text-slate-300 px-4 py-2 rounded-xl font-semibold text-xs">Skip / Next</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 overflow-y-auto max-h-[80vh] space-y-2">
+                        <template x-for="(it, idx) in items" :key="'live-' + it.id">
+                            <div @click="setLiveItem(idx)" class="p-3 rounded-xl cursor-pointer border space-y-2" :class="idx === liveIndex ? 'bg-amber-500/10 border-amber-500 text-white' : 'bg-slate-950 border-slate-800 text-slate-400'">
+                                <div class="flex justify-between items-center gap-2">
+                                    <span class="text-xs font-bold" x-text="(idx + 1) + '. ' + it.title"></span>
+                                    <span x-show="!it.confirmed" class="text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0" :class="dispBadge(it.dispensation)" x-text="it.dispensation || 'Pending'"></span><span x-show="it.confirmed" class="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full border align-middle shrink-0" :class="it.confirmed?.pass ? 'bg-emerald-100 text-emerald-800 border-emerald-300' : 'bg-red-100 text-red-800 border-red-300'" :title="it.confirmed ? it.confirmed.label + ' \u2014 ' + it.confirmed.detail : ''"><span x-text="it.confirmed?.pass ? 'Pass' : 'Fail'"></span><span class="inline-flex items-center"><span class="px-1 rounded bg-emerald-200 text-emerald-900" x-text="it.confirmed?.yes"></span><span>-</span><span class="px-1 rounded bg-red-200 text-red-900" x-text="it.confirmed?.no"></span><span>-</span><span class="px-1 rounded bg-yellow-200 text-yellow-900" x-text="it.confirmed?.abstain"></span></span></span>
+                                </div>
+                                <div x-show="(it.subItems || []).length > 0" class="space-y-1 pl-3 border-l-2 border-slate-700">
+                                    <template x-for="(sub, sIdx) in (it.subItems || [])" :key="'live-side-sub-' + sub.id">
+                                        <div class="space-y-1">
+                                            <div class="flex justify-between items-center gap-2 text-[11px]" :class="idx === liveIndex && currentMotionId() === sub.id ? 'text-amber-300' : ''">
+                                                <span class="min-w-0">
+                                                    <span class="font-mono text-slate-500" x-text="toRoman(idx + 1) + '.' + (sIdx + 1)"></span>
+                                                    <span class="font-semibold" x-text="sub.title"></span>
+                                                </span>
+                                                <span x-show="!sub.confirmed" class="text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0" :class="dispBadge(sub.dispensation)" x-text="sub.dispensation || 'Pending'"></span><span x-show="sub.confirmed" class="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full border align-middle shrink-0" :class="sub.confirmed?.pass ? 'bg-emerald-100 text-emerald-800 border-emerald-300' : 'bg-red-100 text-red-800 border-red-300'" :title="sub.confirmed ? sub.confirmed.label + ' \u2014 ' + sub.confirmed.detail : ''"><span x-text="sub.confirmed?.pass ? 'Pass' : 'Fail'"></span><span class="inline-flex items-center"><span class="px-1 rounded bg-emerald-200 text-emerald-900" x-text="sub.confirmed?.yes"></span><span>-</span><span class="px-1 rounded bg-red-200 text-red-900" x-text="sub.confirmed?.no"></span><span>-</span><span class="px-1 rounded bg-yellow-200 text-yellow-900" x-text="sub.confirmed?.abstain"></span></span></span>
+                                            </div>
+                                            <template x-for="(child, cIdx) in (sub.subItems || [])" :key="'live-side-child-' + child.id">
+                                                <div class="flex justify-between items-center gap-2 text-[10px] ml-3 pl-2 border-l border-sky-700" :class="idx === liveIndex && currentMotionId() === child.id ? 'text-sky-300' : 'text-slate-400'">
+                                                    <span class="min-w-0">
+                                                        <span class="font-mono text-slate-500" x-text="toRoman(idx + 1) + '.' + (sIdx + 1) + '.' + (cIdx + 1)"></span>
+                                                        <span class="font-semibold" x-text="child.title"></span>
+                                                    </span>
+                                                    <span x-show="!child.confirmed" class="text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0" :class="dispBadge(child.dispensation)" x-text="child.dispensation || 'Pending'"></span><span x-show="child.confirmed" class="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full border align-middle shrink-0" :class="child.confirmed?.pass ? 'bg-emerald-100 text-emerald-800 border-emerald-300' : 'bg-red-100 text-red-800 border-red-300'" :title="child.confirmed ? child.confirmed.label + ' \u2014 ' + child.confirmed.detail : ''"><span x-text="child.confirmed?.pass ? 'Pass' : 'Fail'"></span><span class="inline-flex items-center"><span class="px-1 rounded bg-emerald-200 text-emerald-900" x-text="child.confirmed?.yes"></span><span>-</span><span class="px-1 rounded bg-red-200 text-red-900" x-text="child.confirmed?.no"></span><span>-</span><span class="px-1 rounded bg-yellow-200 text-yellow-900" x-text="child.confirmed?.abstain"></span></span></span>
+                                                </div>
+                                            </template>
+                                        </div>
+                                    </template>
+                                </div>
+                            </div>
+                        </template>
+                    </div>
+                </div>
+            </template>
+        </div>
+    </div>
+
+    <!-- MODAL: VOTE (Live Runner) -->
+    <div x-show="showVoteModal" class="fixed inset-0 z-[60] overflow-y-auto no-print" x-cloak>
+        <div class="flex items-center justify-center min-h-screen px-4 pt-4 pb-20 text-center sm:block sm:p-0">
+            <div @click="showVoteModal = false" class="fixed inset-0 bg-slate-900 bg-opacity-80"></div>
+            <span class="hidden sm:inline-block sm:align-middle sm:h-screen">&#8203;</span>
+
+            <div class="inline-block align-bottom bg-white rounded-xl text-left overflow-hidden shadow-2xl transform transition-all sm:my-8 sm:align-middle sm:max-w-3xl sm:w-full border border-slate-200 relative">
+                <div class="bg-slate-900 px-6 py-4 text-white flex justify-between items-center border-b-2 border-sky-500">
+                    <div class="flex items-center space-x-2 min-w-0">
+                        <i class="fa-solid fa-check-to-slot text-sky-300"></i>
+                        <h3 class="text-base font-bold font-parliamentary text-sky-300 truncate" x-text="'Vote: ' + (voteTargetItem()?.title || '')"></h3>
+                    </div>
+                    <button type="button" @click="showVoteModal = false" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
+                </div>
+
+                <div class="p-6 space-y-4">
+                    <!-- Passage threshold -->
+                    <template x-if="voteTargetItem()?.threshold">
+                    <div class="bg-slate-50 border border-slate-200 rounded-lg p-3 space-y-2">
+                        <div class="flex flex-wrap items-center gap-2 text-xs">
+                            <span class="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Threshold for passage</span>
+                            <select x-model="voteTargetItem().threshold.rule" :disabled="voteTargetItem().confirmed" class="bg-white border border-slate-300 rounded-md px-2 py-1 text-xs font-medium">
+                                <template x-for="r in thresholdRules" :key="r.key"><option :value="r.key" x-text="r.label"></option></template>
+                            </select>
+                            <template x-if="voteTargetItem().threshold.rule === 'custom'">
+                                <span class="flex items-center gap-1.5">
+                                    <span class="text-slate-500">at least</span>
+                                    <input type="number" min="1" max="100" step="any" :disabled="voteTargetItem().confirmed" x-model.number="voteTargetItem().threshold.pct" class="w-16 bg-white border border-slate-300 rounded-md px-2 py-1 text-xs font-mono">
+                                    <span class="text-slate-500">% of</span>
+                                    <select x-model="voteTargetItem().threshold.base" :disabled="voteTargetItem().confirmed" class="bg-white border border-slate-300 rounded-md px-2 py-1 text-xs">
+                                        <option value="cast">votes cast (Yes + No)</option>
+                                        <option value="present">members present</option>
+                                        <option value="entire">entire membership</option>
+                                    </select>
+                                </span>
+                            </template>
+                        </div>
+                        <div class="text-xs font-semibold" x-show="voteResult(voteTargetItem())"
+                             :class="voteResult(voteTargetItem())?.pass ? 'text-emerald-700' : 'text-red-600'"
+                             x-text="(voteTargetItem()?.confirmed ? '' : (voteResult(voteTargetItem())?.pass ? 'Would PASS' : 'Would FAIL') + ' \u2014 ') + voteResult(voteTargetItem())?.detail"></div>
+                        <div x-show="voteTargetItem().confirmed" class="flex items-center justify-between gap-2 text-xs font-semibold text-amber-800 bg-amber-50 border border-amber-300 rounded-md px-2.5 py-1.5">
+                            <span><i class="fa-solid fa-lock mr-1"></i>Result confirmed \u2014 votes are locked.</span>
+                            <button type="button" @click="unlockResult(voteTargetItem())" class="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-white border border-amber-300 hover:bg-amber-100">Unlock</button>
+                        </div>
+                    </div>
+                    </template>
+
+                    <!-- Tally -->
+                    <div class="flex flex-wrap items-center gap-2 bg-slate-50 border border-slate-200 rounded-lg p-3 text-xs">
+                        <template x-for="opt in voteOptions" :key="opt.value">
+                            <span class="px-2.5 py-1 rounded-md font-semibold border" :class="opt.chip">
+                                <span x-text="opt.label"></span>
+                                <span class="ml-1 font-mono font-bold" x-text="voteTally(voteTargetItem())[opt.value]"></span>
+                            </span>
+                        </template>
+                        <span class="px-2.5 py-1 rounded-md font-semibold border bg-white text-slate-600 border-slate-300">
+                            Not voted <span class="ml-1 font-mono font-bold" x-text="voteTally(voteTargetItem()).none"></span>
+                        </span>
+                    </div>
+
+                    <!-- Members -->
+                    <div class="max-h-96 overflow-y-auto space-y-2 pr-1">
+                        <template x-for="(m, mIdx) in voteMembers(voteTargetItem())" :key="m.id">
+                            <div class="flex flex-wrap items-center justify-between gap-2 p-2.5 bg-white border border-slate-200 rounded-lg" :class="[voteOf(m) ? 'bg-slate-50' : '', m.alternate ? 'ml-6 border-l-4 border-l-sky-300' : '']">
+                                <div class="flex items-center space-x-2 min-w-[180px]">
+                                    <button type="button" x-show="isNotAttending(m)" @click="m.attendance = 'Present'" title="Mark present so this member can vote" class="text-[10px] font-bold px-2 py-1 rounded-md bg-emerald-50 text-emerald-800 border border-emerald-300 hover:bg-emerald-100 shrink-0">
+                                        <i class="fa-solid fa-user-check mr-1"></i>Mark Present
+                                    </button>
+                                    <span x-show="!m.alternate" class="font-mono text-[10px] text-slate-400 w-5" x-text="voteMembers(voteTargetItem()).filter(x => !x.alternate).findIndex(x => x.id === m.id) + 1"></span>
+                                    <span x-show="m.alternate" class="font-mono text-[10px] text-sky-600 w-5">Alt</span>
+                                    <div>
+                                        <div class="text-xs font-bold text-slate-800" x-text="m.name"></div>
+                                        <div class="text-[10px] text-slate-500" x-show="m.title" x-text="m.title"></div>
+                                    </div>
+                                    <span x-show="m.attendance === 'Absent' || m.attendance === 'Excused'" class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-red-50 text-red-700 border border-red-200" x-text="m.attendance"></span>
+                                    <span x-show="voteOf(m) === 'Cede' && cededTo(m)" class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-sky-50 text-sky-800 border border-sky-200" x-text="'Ceded to ' + cededTo(m)"></span>
+                                    <span x-show="m.alternate && isSubstitute(m)" class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-300">Seated for absent member</span>
+                                    <span x-show="m.alternate && !isSubstitute(m)" class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-sky-50 text-sky-800 border border-sky-200">Ceded vote</span>
+                                </div>
+                                <div class="flex rounded-md overflow-hidden border border-slate-300 text-xs font-bold">
+                                    <template x-for="opt in voteOptionsFor(m)" :key="opt.value">
+                                        <button type="button" @click="setVote(m, opt.value)" :disabled="isNotAttending(m) || (opt.value === 'Cede' && !canCede(m))" :title="opt.value === 'Cede' && !canCede(m) && !m.alternate ? 'Needs a present alternate assigned to this member' : ''"
+                                                class="px-3 py-1.5 border-r last:border-r-0 border-slate-300 transition disabled:opacity-40 disabled:cursor-not-allowed"
+                                                :class="voteOf(m) === opt.value ? opt.active : 'bg-white text-slate-600 hover:bg-slate-100'"
+                                                x-text="opt.label"></button>
+                                    </template>
+                                </div>
+                            </div>
+                        </template>
+                        <div x-show="voteMembers().length === 0" class="text-xs text-slate-400 italic text-center py-6">
+                            No voting members on the roster. Add them in Roster.
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-slate-100 px-6 py-3 flex justify-between items-center">
+                    <button type="button" @click="clearVotes()" class="text-xs font-semibold px-3 py-2 rounded-lg bg-white text-slate-700 border border-slate-300 hover:bg-slate-200">Clear All Votes</button>
+                    <button type="button" @click="showVoteModal = false" class="bg-slate-800 text-white text-xs font-semibold px-4 py-2 rounded-lg hover:bg-slate-700">Done</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: ADD SECONDARY MOTION / AMENDMENT (Live Runner only) -->
+    <div x-show="showSecondaryModal" class="fixed inset-0 z-[60] overflow-y-auto no-print" x-cloak>
+        <div class="flex items-center justify-center min-h-screen px-4 pt-4 pb-20 text-center sm:block sm:p-0">
+            <div @click="showSecondaryModal = false" class="fixed inset-0 bg-slate-900 bg-opacity-80"></div>
+            <span class="hidden sm:inline-block sm:align-middle sm:h-screen">&#8203;</span>
+
+            <div class="inline-block align-bottom bg-white rounded-xl text-left overflow-hidden shadow-2xl transform transition-all sm:my-8 sm:align-middle sm:max-w-xl sm:w-full border border-slate-200 relative">
+                <div class="bg-slate-900 px-6 py-4 text-white flex justify-between items-center border-b-2 border-amber-500">
+                    <h3 class="text-base font-bold font-parliamentary text-amber-400">Add Secondary Motion / Amendment</h3>
+                    <button type="button" @click="showSecondaryModal = false" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
+                </div>
+                <form @submit.prevent="saveSecondary()" class="p-6 space-y-4">
+                    <p class="text-xs text-slate-500" x-text="'Applies to: ' + (items[liveIndex]?.title || '')"></p>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">Title *</label>
+                        <input type="text" x-model="secondaryForm.title" required class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-xs font-medium">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">Mover</label>
+                        <input type="text" x-model="secondaryForm.speaker" placeholder="e.g. Member Miller" class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-xs">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">Motion Text</label>
+                        <textarea x-model="secondaryForm.motionText" rows="4" placeholder="Move to amend by striking ... and inserting ..." class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-xs font-serif-body"></textarea>
+                    </div>
+                    <div class="bg-slate-100 px-6 py-3 -mx-6 -mb-6 flex justify-end space-x-2 border-t border-slate-200 mt-6">
+                        <button type="button" @click="showSecondaryModal = false" class="px-4 py-2 border border-slate-300 rounded-lg text-xs font-semibold text-slate-700 hover:bg-slate-200">Cancel</button>
+                        <button type="submit" class="px-4 py-2 bg-amber-500 hover:bg-amber-600 text-slate-950 rounded-lg text-xs font-bold shadow">Add Motion</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: AMEND THE AMENDMENT (Live Runner only) -->
+    <div x-show="showAmendModal" class="fixed inset-0 z-[60] overflow-y-auto no-print" x-cloak>
+        <div class="flex items-center justify-center min-h-screen px-4 pt-4 pb-20 text-center sm:block sm:p-0">
+            <div @click="showAmendModal = false" class="fixed inset-0 bg-slate-900 bg-opacity-80"></div>
+            <span class="hidden sm:inline-block sm:align-middle sm:h-screen">&#8203;</span>
+
+            <div class="inline-block align-bottom bg-white rounded-xl text-left overflow-hidden shadow-2xl transform transition-all sm:my-8 sm:align-middle sm:max-w-xl sm:w-full border border-slate-200 relative">
+                <div class="bg-slate-900 px-6 py-4 text-white flex justify-between items-center border-b-2 border-sky-500">
+                    <h3 class="text-base font-bold font-parliamentary text-sky-300">Amend the Amendment</h3>
+                    <button type="button" @click="showAmendModal = false" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
+                </div>
+                <form @submit.prevent="saveAmendment()" class="p-6 space-y-4">
+                    <p class="text-xs text-slate-500" x-text="'Amending: ' + (amendTargetTitle() || '')"></p>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">Title *</label>
+                        <input type="text" x-model="amendForm.title" required class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-xs font-medium">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">Mover</label>
+                        <input type="text" x-model="amendForm.speaker" placeholder="e.g. Member Lopez" class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-xs">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">Motion Text</label>
+                        <textarea x-model="amendForm.motionText" rows="4" placeholder="Move to amend the amendment by striking ... and inserting ..." class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-xs font-serif-body"></textarea>
+                    </div>
+                    <div class="bg-slate-100 px-6 py-3 -mx-6 -mb-6 flex justify-end space-x-2 border-t border-slate-200 mt-6">
+                        <button type="button" @click="showAmendModal = false" class="px-4 py-2 border border-slate-300 rounded-lg text-xs font-semibold text-slate-700 hover:bg-slate-200">Cancel</button>
+                        <button type="submit" class="px-4 py-2 bg-sky-600 hover:bg-sky-700 text-white rounded-lg text-xs font-bold shadow">Add Amendment</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: ADD ALTERNATE -->
+    <div x-show="showAlternateModal" class="fixed inset-0 z-[70] overflow-y-auto no-print" x-cloak>
+        <div class="flex items-center justify-center min-h-screen px-4 pt-4 pb-20 text-center sm:block sm:p-0">
+            <div @click="showAlternateModal = false" class="fixed inset-0 bg-slate-900 bg-opacity-80"></div>
+            <span class="hidden sm:inline-block sm:align-middle sm:h-screen">&#8203;</span>
+
+            <div class="inline-block align-bottom bg-white rounded-xl text-left overflow-hidden shadow-2xl transform transition-all sm:my-8 sm:align-middle sm:max-w-md sm:w-full border border-slate-200 relative">
+                <div class="bg-slate-900 px-6 py-4 text-white flex justify-between items-center border-b-2 border-sky-500">
+                    <h3 class="text-base font-bold font-parliamentary text-sky-300">Add Alternate</h3>
+                    <button type="button" @click="showAlternateModal = false" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
+                </div>
+                <form @submit.prevent="saveAlternate()" class="p-6 space-y-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">Alternate's Name *</label>
+                        <input type="text" x-model="alternateForm.name" required class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-xs font-medium">
+                    </div>
+
+                    <div class="space-y-2">
+                        <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wider">Type</label>
+                        <label class="flex items-start space-x-2 text-xs text-slate-700 p-2 rounded-lg border" :class="alternateForm.type === 'atLarge' ? 'border-sky-400 bg-sky-50' : 'border-slate-200'">
+                            <input type="radio" value="atLarge" x-model="alternateForm.type" class="mt-0.5 border-slate-300">
+                            <span><span class="font-semibold">Alternate At-Large</span><br><span class="text-slate-500">Not tied to any one member.</span></span>
+                        </label>
+                        <label class="flex items-start space-x-2 text-xs text-slate-700 p-2 rounded-lg border" :class="alternateForm.type === 'assigned' ? 'border-sky-400 bg-sky-50' : 'border-slate-200'">
+                            <input type="radio" value="assigned" x-model="alternateForm.type" :disabled="assignableMembers().length === 0" class="mt-0.5 border-slate-300">
+                            <span class="flex-1">
+                                <span class="font-semibold">Alternate for a specific member</span><br>
+                                <span class="text-slate-500">Appears under that member. Votes only when that member cedes to them.</span>
+                                <select x-show="alternateForm.type === 'assigned'" x-model="alternateForm.parentId" class="mt-2 w-full bg-white border border-slate-300 rounded-md px-2 py-1.5 text-xs">
+                                    <option value="">Select a member...</option>
+                                    <template x-for="pm in assignableMembers()" :key="pm.id">
+                                        <option :value="pm.id" x-text="pm.name + (pm.title ? ' (' + pm.title + ')' : '')"></option>
+                                    </template>
+                                </select>
+                            </span>
+                        </label>
+                        <p x-show="assignableMembers().length === 0" class="text-[11px] text-slate-400 italic">Add a member first to assign an alternate to them.</p>
+                    </div>
+
+                    <div class="bg-slate-100 px-6 py-3 -mx-6 -mb-6 flex justify-end space-x-2 border-t border-slate-200 mt-6">
+                        <button type="button" @click="showAlternateModal = false" class="px-4 py-2 border border-slate-300 rounded-lg text-xs font-semibold text-slate-700 hover:bg-slate-200">Cancel</button>
+                        <button type="submit" class="px-4 py-2 bg-sky-600 hover:bg-sky-700 text-white rounded-lg text-xs font-bold shadow">Add Alternate</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: ROSTER / ROLL CALL (view + attendance) -->
+    <div x-show="showRosterModal" class="fixed inset-0 z-[60] overflow-y-auto no-print" x-cloak>
+        <div class="flex items-center justify-center min-h-screen px-4 pt-4 pb-20 text-center sm:block sm:p-0">
+            <div @click="showRosterModal = false" class="fixed inset-0 bg-slate-900 bg-opacity-80"></div>
+            <span class="hidden sm:inline-block sm:align-middle sm:h-screen">&#8203;</span>
+
+            <div class="inline-block align-bottom bg-white rounded-xl text-left overflow-hidden shadow-2xl transform transition-all sm:my-8 sm:align-middle sm:max-w-3xl sm:w-full border border-slate-200 relative">
+                <div class="bg-slate-900 px-6 py-4 text-white flex justify-between items-center border-b-2 border-amber-500">
+                    <div class="flex items-center space-x-2">
+                        <i class="fa-solid fa-users text-amber-400"></i>
+                        <h3 class="text-base font-bold font-parliamentary text-amber-400">Roster &amp; Roll Call</h3>
+                    </div>
+                    <div class="flex items-center space-x-3">
+                        <button type="button" @click="showRosterEditModal = true" class="bg-slate-800 hover:bg-slate-700 text-amber-400 text-xs font-bold px-3 py-1.5 rounded-lg border border-slate-700">
+                            <i class="fa-solid fa-pen text-[10px] mr-1.5"></i>Edit Roster
+                        </button>
+                        <button type="button" @click="showRosterModal = false" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
+                    </div>
+                </div>
+
+                <div class="p-6 space-y-4">
+                    <div class="bg-slate-50 border border-slate-200 rounded-lg p-3 space-y-2">
+                        <div class="flex flex-wrap items-center justify-between gap-3">
+                            <div class="text-xs text-slate-700 space-y-0.5">
+                                <div><span class="font-bold" x-text="presentVotingCount()"></span> of <span class="font-bold" x-text="votingCount()"></span> voting members present<span x-show="substituteCount() > 0" class="text-sky-700 font-semibold" x-text="' (' + substituteCount() + (substituteCount() === 1 ? ' alt' : ' alts') + ')'"></span>
+                                    <span class="text-slate-400">&bull;</span>
+                                    <span x-text="roster.filter(m => m.attendance === 'Absent').length + ' absent, ' + roster.filter(m => m.attendance === 'Excused').length + ' excused'"></span></div>
+                                <div x-show="requiredQuorum() > 0" class="font-semibold" :class="quorumMet() ? 'text-emerald-700' : 'text-red-600'"
+                                     x-text="quorumMet() ? 'Quorum present' : 'Quorum NOT present (' + presentVotingCount() + ' of ' + requiredQuorum() + ' needed)'"></div>
+                                <div class="text-[11px] text-slate-500">Quorum required: <span class="font-mono font-bold text-slate-800" x-text="requiredQuorum()"></span> <span x-text="'(' + quorumDescription() + ')'"></span></div>
+                            </div>
+                            <div class="flex items-center space-x-2">
+                                <button type="button" @click="markAllAttendance('Present')" class="text-[11px] font-semibold px-2.5 py-1 rounded-md bg-emerald-50 text-emerald-800 border border-emerald-300 hover:bg-emerald-100">All Present</button>
+                                <button type="button" @click="markAllAttendance('Absent')" class="text-[11px] font-semibold px-2.5 py-1 rounded-md bg-red-50 text-red-800 border border-red-300 hover:bg-red-100">All Absent</button>
+                                <button type="button" @click="markAllAttendance('Unmarked')" class="text-[11px] font-semibold px-2.5 py-1 rounded-md bg-slate-100 text-slate-700 border border-slate-300 hover:bg-slate-200">Clear</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="max-h-96 overflow-y-auto space-y-2 pr-1">
+                        <template x-for="m in rosterRows()" :key="m.id">
+                            <div>
+                                <div x-show="isFirstAtLarge(m)" class="text-[10px] font-bold text-slate-500 uppercase tracking-wider mt-3 mb-1.5">Alternates At-Large</div>
+                                <div class="flex flex-wrap items-center justify-between gap-2 p-2.5 border border-slate-200 rounded-lg"
+                                     :class="[m.alternate ? 'bg-slate-50' : 'bg-white', rowDepth(m) === 1 ? 'ml-6 border-l-4 border-l-sky-300' : '']">
+                                    <div class="flex items-center space-x-2 flex-grow min-w-[220px]">
+                                        <span x-show="!m.alternate" class="font-mono text-[10px] text-slate-400 w-5" x-text="primaryNumber(m)"></span>
+                                        <i x-show="rowDepth(m) === 1" class="fa-solid fa-turn-up fa-rotate-90 text-[10px] text-sky-500 w-5"></i>
+                                        <span x-show="m.alternate && rowDepth(m) === 0" class="font-mono text-[10px] text-slate-400 w-5">Alt</span>
+                                        <span class="font-semibold text-xs text-slate-800" x-text="m.name"></span>
+                                        <span class="text-xs text-slate-500" x-show="m.title" x-text="m.title"></span>
+                                        <span x-show="m.alternate" class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-sky-50 text-sky-800 border border-sky-200 whitespace-nowrap"
+                                              x-text="rowDepth(m) === 1 ? ('Alternate for ' + parentOf(m).name) : 'Alternate'"></span>
+                                        <span x-show="m.alternate && !isSubstitute(m)" class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-red-100 text-red-700 border border-red-300" title="Non-voting">NV</span>
+                                        <span x-show="isSubstitute(m)" class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-300 whitespace-nowrap">Voting (for absent member)</span>
+                                    </div>
+                                    <div class="flex rounded-md overflow-hidden border border-slate-300 text-[11px] font-semibold">
+                                        <template x-for="opt in attendanceOptions" :key="opt.value">
+                                            <button type="button" @click="m.attendance = (m.attendance === opt.value ? 'Unmarked' : opt.value)"
+                                                    class="px-2.5 py-1 border-r last:border-r-0 border-slate-300 transition"
+                                                    :class="m.attendance === opt.value ? opt.active : 'bg-white text-slate-500 hover:bg-slate-50'"
+                                                    x-text="opt.label"></button>
+                                        </template>
+                                    </div>
+                                </div>
+                            </div>
+                        </template>
+                        <div x-show="roster.length === 0" class="text-xs text-slate-400 italic text-center py-6">The roster is empty. Click Edit to add members.</div>
+                    </div>
+                </div>
+
+                <div class="bg-slate-100 px-6 py-3 flex justify-end">
+                    <button type="button" @click="showRosterModal = false" class="bg-slate-800 text-white text-xs font-semibold px-4 py-2 rounded-lg hover:bg-slate-700">Done</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: ROSTER EDITOR -->
+    <div x-show="showRosterEditModal" class="fixed inset-0 z-[65] overflow-y-auto no-print" x-cloak>
+        <div class="flex items-center justify-center min-h-screen px-4 pt-4 pb-20 text-center sm:block sm:p-0">
+            <div @click="showRosterEditModal = false" class="fixed inset-0 bg-slate-900 bg-opacity-80"></div>
+            <span class="hidden sm:inline-block sm:align-middle sm:h-screen">&#8203;</span>
+
+            <div class="inline-block align-bottom bg-white rounded-xl text-left overflow-hidden shadow-2xl transform transition-all sm:my-8 sm:align-middle sm:max-w-3xl sm:w-full border border-slate-200 relative">
+                <div class="bg-slate-900 px-6 py-4 text-white flex justify-between items-center border-b-2 border-amber-500">
+                    <div class="flex items-center space-x-2">
+                        <i class="fa-solid fa-users text-amber-400"></i>
+                        <h3 class="text-base font-bold font-parliamentary text-amber-400">Edit Roster</h3>
+                    </div>
+                    <button type="button" @click="showRosterEditModal = false" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
+                </div>
+
+                <div class="p-6 space-y-4">
+                    <!-- Attendance & quorum summary -->
+                    <div class="bg-slate-50 border border-slate-200 rounded-lg p-3 space-y-2">
+                        <div class="flex flex-wrap items-center justify-between gap-3">
+                            <div class="text-xs text-slate-700 space-y-0.5">
+                                <div><span class="font-bold" x-text="presentVotingCount()"></span> of <span class="font-bold" x-text="votingCount()"></span> voting members present<span x-show="substituteCount() > 0" class="text-sky-700 font-semibold" x-text="' (' + substituteCount() + (substituteCount() === 1 ? ' alt' : ' alts') + ')'"></span>
+                                    <span class="text-slate-400">&bull;</span>
+                                    <span x-text="roster.filter(m => m.attendance === 'Absent').length + ' absent, ' + roster.filter(m => m.attendance === 'Excused').length + ' excused'"></span></div>
+                                <div x-show="requiredQuorum() > 0" class="font-semibold" :class="quorumMet() ? 'text-emerald-700' : 'text-red-600'"
+                                     x-text="quorumMet() ? 'Quorum present' : 'Quorum NOT present (' + presentVotingCount() + ' of ' + requiredQuorum() + ' needed)'"></div>
+                            </div>
+                        </div>
+
+                        <div class="border-t border-slate-200 pt-2 flex flex-wrap items-center gap-x-3 gap-y-2 text-xs">
+                            <span class="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Quorum required</span>
+                            <span class="font-bold font-mono text-slate-900" x-text="requiredQuorum()"></span>
+                            <span class="text-slate-500" x-show="!editingQuorum" x-text="quorumDescription()"></span>
+                            <button type="button" x-show="!editingQuorum" @click="startQuorumEdit()" class="text-[11px] font-semibold px-2.5 py-1 rounded-md bg-white text-slate-700 border border-slate-300 hover:bg-slate-100">Change</button>
+
+                            <div x-show="editingQuorum" class="flex flex-wrap items-center gap-2">
+                                <label class="flex items-center space-x-1 text-[11px] text-slate-700">
+                                    <input type="radio" value="number" x-model="quorumDraft.mode" class="border-slate-300"><span>Number</span>
+                                </label>
+                                <label class="flex items-center space-x-1 text-[11px] text-slate-700">
+                                    <input type="radio" value="percent" x-model="quorumDraft.mode" class="border-slate-300"><span>Percentage</span>
+                                </label>
+                                <div class="flex items-center">
+                                    <input type="number" min="1" :max="quorumDraft.mode === 'percent' ? 100 : null" step="any" x-model.number="quorumDraft.value" @keydown.enter.prevent="applyQuorum()" class="w-20 bg-white border border-slate-300 rounded-l-md px-2 py-1 text-xs font-mono" :placeholder="quorumDraft.mode === 'percent' ? '50' : '5'">
+                                    <span class="bg-slate-200 border border-l-0 border-slate-300 rounded-r-md px-2 py-1 text-xs text-slate-600 font-mono" x-text="quorumDraft.mode === 'percent' ? '%' : 'members'"></span>
+                                </div>
+                                <button type="button" @click="applyQuorum()" class="text-[11px] font-semibold px-2.5 py-1 rounded-md bg-slate-900 text-white hover:bg-slate-800">Apply</button>
+                                <button type="button" @click="resetQuorum()" class="text-[11px] font-semibold px-2.5 py-1 rounded-md bg-white text-slate-700 border border-slate-300 hover:bg-slate-100">Reset to Default</button>
+                                <button type="button" @click="editingQuorum = false" class="text-[11px] font-medium px-2 py-1 text-slate-500 hover:text-slate-800">Cancel</button>
+                            </div>
+
+                            <button type="button" @click="clearRoster()" :disabled="roster.length === 0"
+                                    class="ml-auto text-[11px] font-semibold px-2.5 py-1 rounded-md border transition disabled:opacity-40 disabled:cursor-not-allowed"
+                                    :class="confirmClearRoster ? 'bg-blue-600 text-white border-blue-700 hover:bg-blue-700' : 'bg-blue-50 text-blue-800 border-blue-300 hover:bg-blue-100'"
+                                    x-text="confirmClearRoster ? 'Click again to confirm' : 'Clear Roster'"></button>
+                        </div>
+                    </div>
+
+                    <!-- Add one member -->
+                    <form @submit.prevent="addMember()" class="flex flex-wrap items-end gap-2 bg-slate-50 p-3 rounded-lg border border-slate-200">
+                        <div class="flex-grow min-w-[140px]">
+                            <label class="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">Name *</label>
+                            <input type="text" x-model="newMember.name" required class="w-full bg-white border border-slate-300 rounded-md px-3 py-1.5 text-xs font-medium">
+                        </div>
+                        <div class="flex-grow min-w-[140px]">
+                            <label class="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">Title / Office</label>
+                            <input type="text" x-model="newMember.title" placeholder="e.g. Treasurer" class="w-full bg-white border border-slate-300 rounded-md px-3 py-1.5 text-xs">
+                        </div>
+                        <button type="submit" class="bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold px-3 py-2 rounded-md">Add Member</button>
+                        <button type="button" @click="openAlternateModal()" class="bg-white hover:bg-slate-100 text-slate-800 text-xs font-semibold px-3 py-2 rounded-md border border-slate-300">
+                            <i class="fa-solid fa-user-plus mr-1 text-sky-600"></i>Add Alternate
+                        </button>
+                    </form>
+
+                    <!-- Bulk add -->
+                    <details class="text-xs">
+                        <summary class="cursor-pointer font-semibold text-slate-600 select-none">Bulk add (paste one member per line)</summary>
+                        <div class="mt-2 space-y-2">
+                            <textarea x-model="bulkNames" rows="4" placeholder="Jane Smith, Chair&#10;John Doe, Secretary&#10;Member Miller" class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-xs font-mono"></textarea>
+                            <div class="flex justify-between items-center">
+                                <span class="text-[10px] text-slate-400">Format: Name, Title (title optional). Duplicate names are skipped.</span>
+                                <button type="button" @click="addBulkMembers()" class="bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold px-3 py-1.5 rounded-md">Add All</button>
+                            </div>
+                        </div>
+                    </details>
+
+                    <!-- Roster list -->
+                    <div class="max-h-80 overflow-y-auto space-y-2 pr-1">
+                        <template x-for="m in rosterRows()" :key="m.id">
+                            <div>
+                                <div x-show="isFirstAtLarge(m)" class="text-[10px] font-bold text-slate-500 uppercase tracking-wider mt-3 mb-1.5">Alternates At-Large</div>
+                                <div class="flex flex-wrap items-center justify-between gap-2 p-2.5 border border-slate-200 rounded-lg"
+                                     :class="[m.alternate ? 'bg-slate-50' : 'bg-white', rowDepth(m) === 1 ? 'ml-6 border-l-4 border-l-sky-300' : '']">
+                                    <div class="flex items-center space-x-2 flex-grow min-w-[220px]">
+                                        <span x-show="!m.alternate" class="font-mono text-[10px] text-slate-400 w-5" x-text="primaryNumber(m)"></span>
+                                        <i x-show="rowDepth(m) === 1" class="fa-solid fa-turn-up fa-rotate-90 text-[10px] text-sky-500 w-5"></i>
+                                        <span x-show="m.alternate && rowDepth(m) === 0" class="font-mono text-[10px] text-slate-400 w-5">Alt</span>
+                                        <input type="text" x-model="m.name" class="flex-1 min-w-0 bg-transparent border-b border-transparent hover:border-slate-300 focus:border-amber-500 font-semibold text-xs text-slate-800 px-1 py-0.5 focus:outline-none">
+                                        <input type="text" x-model="m.title" placeholder="Title" class="w-32 bg-transparent border-b border-transparent hover:border-slate-300 focus:border-amber-500 text-xs text-slate-600 px-1 py-0.5 focus:outline-none">
+                                        <span x-show="m.alternate" class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-sky-50 text-sky-800 border border-sky-200 whitespace-nowrap"
+                                              x-text="rowDepth(m) === 1 ? ('Alternate for ' + parentOf(m).name) : 'Alternate'"></span>
+                                    </div>
+                                    <div class="flex items-center space-x-3">
+                                        <span x-show="m.alternate" class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-red-100 text-red-700 border border-red-300" title="Non-voting">NV</span>
+                                        <button type="button" x-show="!m.alternate" @click="openAlternateModal(m.id)" class="text-[10px] font-semibold px-2 py-1 rounded-md bg-white text-sky-700 border border-sky-300 hover:bg-sky-50 whitespace-nowrap" title="Add an alternate assigned to this member">+ Alternate</button>
+                                        <button type="button" @click="removeMember(m.id)" class="text-slate-400 hover:text-red-600 p-1"><i class="fa-solid fa-trash-can text-xs"></i></button>
+                                    </div>
+                                </div>
+                            </div>
+                        </template>
+                        <div x-show="roster.length === 0" class="text-xs text-slate-400 italic text-center py-6">No members yet. Add members above.</div>
+                    </div>
+                </div>
+
+                <div class="bg-slate-100 px-6 py-3 flex justify-end">
+                    <button type="button" @click="showRosterEditModal = false" class="bg-slate-800 text-white text-xs font-semibold px-4 py-2 rounded-lg hover:bg-slate-700">Done</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: EXPORT / IMPORT STATE -->
+    <div x-show="showExportModal" class="fixed inset-0 z-50 overflow-y-auto no-print" x-cloak>
+        <div class="flex items-center justify-center min-h-screen px-4 pt-4 pb-20 text-center sm:block sm:p-0">
+            <div @click="showExportModal = false" class="fixed inset-0 transition-opacity bg-slate-900 bg-opacity-75"></div>
+            <span class="hidden sm:inline-block sm:align-middle sm:h-screen">&#8203;</span>
+
+            <div class="inline-block align-bottom bg-white rounded-xl text-left overflow-hidden shadow-2xl transform transition-all sm:my-8 sm:align-middle sm:max-w-lg sm:w-full border border-slate-200">
+                <div class="bg-slate-900 px-6 py-4 text-white flex justify-between items-center">
+                    <h3 class="text-base font-bold font-parliamentary">Export / Import State</h3>
+                    <button type="button" @click="showExportModal = false" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
+                </div>
+
+                <div class="p-6 space-y-4">
+                    <button type="button" @click="exportJSON()" class="w-full bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold py-2.5 rounded-lg">Export JSON</button>
+                    <hr>
+                    <input type="file" @change="importJSON($event)" accept=".json" class="block w-full text-xs text-slate-500">
+                    <hr>
+                    <div class="text-[11px] text-slate-500">Your agenda, roster and votes are saved automatically in this browser. Export JSON for a backup you can move to another device.</div>
+                    <button type="button" @click="resetSaved()" class="w-full bg-red-50 hover:bg-red-100 text-red-700 border border-red-300 text-xs font-bold py-2 rounded-lg" x-text="confirmReset ? 'Click again to erase and reset' : 'Erase Saved Data & Reset'"></button>
+                </div>
+
+                <div class="bg-slate-100 px-6 py-3 flex justify-end">
+                    <button type="button" @click="showExportModal = false" class="bg-slate-800 text-white text-xs font-semibold px-4 py-2 rounded-lg">Close</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('alpine:init', () => {
+            Alpine.data('agendaApp', () => ({
+                metadataOpen: true,
+                categoryFilter: 'ALL',
+                searchQuery: '',
+                toast: { show: false, message: '' },
+                showRosterModal: false,
+                showRosterEditModal: false,
+                roster: [
+                    { id: 'mem-chair', name: 'Jean-Luc', title: 'Chairman', voting: true, alternate: false, attendance: 'Unmarked' },
+                    { id: 'mem-vice', name: 'William', title: 'Vice Chairman', voting: true, alternate: false, attendance: 'Unmarked' },
+                    { id: 'mem-secretary', name: 'Data', title: 'Secretary', voting: true, alternate: false, attendance: 'Unmarked' },
+                    { id: 'mem-treasurer', name: 'Geordi', title: 'Treasurer', voting: true, alternate: false, attendance: 'Unmarked' },
+                    { id: 'mem-region1', name: 'Worf', title: 'Region 1 Representative', voting: true, alternate: false, attendance: 'Unmarked' },
+                    { id: 'mem-region2', name: 'Beverly', title: 'Region 2 Representative', voting: true, alternate: false, attendance: 'Unmarked' },
+                    { id: 'mem-region1-alt', name: 'Wesley', title: 'Region 1 Alternate', voting: false, alternate: true, assignedTo: 'mem-region1', attendance: 'Unmarked' }
+                ],
+                quorumSetting: { mode: 'default', value: 0 }, editingQuorum: false, quorumDraft: { mode: 'number', value: '' }, newMember: { name: '', title: '', voting: true }, bulkNames: '',
+                confirmClearRoster: false, confirmClearTimer: null,
+                showAlternateModal: false, alternateForm: { name: '', type: 'atLarge', parentId: '' },
+                attendanceOptions: [
+                    { value: 'Present', label: 'Present', active: 'bg-emerald-600 text-white' },
+                    { value: 'Absent', label: 'Absent', active: 'bg-red-600 text-white' },
+                    { value: 'Excused', label: 'Excused', active: 'bg-slate-600 text-white' }
+                ],
+                showAmendModal: false, amendTarget: { itemId: null, subId: null }, amendForm: { title: 'Amendment to the Amendment', speaker: '', motionText: '' },
+                showVoteModal: false, voteTargetId: null,
+                voteOptions: [
+                    { value: 'Yes', label: 'Yes', active: 'bg-emerald-600 text-white', chip: 'bg-emerald-50 text-emerald-800 border-emerald-300' },
+                    { value: 'No', label: 'No', active: 'bg-red-600 text-white', chip: 'bg-red-50 text-red-800 border-red-300' },
+                    { value: 'Abstain', label: 'Abstain', active: 'bg-slate-600 text-white', chip: 'bg-slate-100 text-slate-700 border-slate-300' },
+                    { value: 'Cede', label: 'Cede', active: 'bg-sky-600 text-white', chip: 'bg-sky-50 text-sky-800 border-sky-300' }
+                ],
+                showSecondaryModal: false, secondaryForm: { title: 'Amendment', speaker: '', motionText: '' },
+                showCategoryModal: false, showAddModal: false, showEditModal: false, showLiveRunner: false, showExportModal: false, showMotionModal: false,
+                selectedMotionItem: null,
+                newCategoryName: '', selectedColorIdx: 0,
+
+                colorPresets: [
+                    { name: 'Amber', color: 'bg-amber-100 text-amber-800 border-amber-300', barColor: 'bg-amber-500' },
+                    { name: 'Blue', color: 'bg-blue-100 text-blue-800 border-blue-300', barColor: 'bg-blue-500' },
+                    { name: 'Indigo', color: 'bg-indigo-100 text-indigo-800 border-indigo-300', barColor: 'bg-indigo-500' },
+                    { name: 'Emerald', color: 'bg-emerald-100 text-emerald-800 border-emerald-300', barColor: 'bg-emerald-500' },
+                    { name: 'Teal', color: 'bg-teal-100 text-teal-800 border-teal-300', barColor: 'bg-teal-500' },
+                    { name: 'Purple', color: 'bg-purple-100 text-purple-800 border-purple-300', barColor: 'bg-purple-500' },
+                    { name: 'Rose', color: 'bg-rose-100 text-rose-800 border-rose-300', barColor: 'bg-rose-500' },
+                    { name: 'Orange', color: 'bg-orange-100 text-orange-800 border-orange-300', barColor: 'bg-orange-500' },
+                    { name: 'Cyan', color: 'bg-cyan-100 text-cyan-800 border-cyan-300', barColor: 'bg-cyan-500' },
+                    { name: 'Slate', color: 'bg-slate-200 text-slate-800 border-slate-400', barColor: 'bg-slate-600' }
+                ],
+
+                editingItemId: null,
+                itemForm: { title: '', category: 'Administrative', duration: 10, speaker: '', description: '', motionText: '', documentUrl: '' },
+                meeting: { title: 'Regular Board & Executive Meeting', organization: 'City Advisory Council', date: new Date().toISOString().split('T')[0], startTime: '18:00' },
+                categories: [
+                    { id: 'cat-2', name: 'Administrative', color: 'bg-blue-100 text-blue-800 border-blue-300', barColor: 'bg-blue-500' },
+                    { id: 'cat-3', name: 'New Business', color: 'bg-emerald-100 text-emerald-800 border-emerald-300', barColor: 'bg-emerald-500' }
+                ],
+                items: [
+                    {
+                        id: 'item-call-to-order',
+                        title: 'Call to Order',
+                        category: 'Administrative',
+                        duration: 2,
+                        speaker: 'Chair',
+                        description: 'The Chair calls the meeting to order and confirms the presiding officer.',
+                        motionText: '',
+                        documentUrl: '',
+                        locked: false, status: 'Pending', dispensation: 'Pending',
+                        subItems: []
+                    },
+                    {
+                        id: 'item-roll-call',
+                        title: 'Roll Call',
+                        category: 'Administrative',
+                        duration: 5,
+                        speaker: 'Secretary',
+                        description: 'The Secretary calls the roll of members and announces whether a quorum is present.',
+                        motionText: '',
+                        documentUrl: '',
+                        locked: false, status: 'Pending', dispensation: 'Pending',
+                        subItems: []
+                    },
+                    {
+                        id: 'item-officer-reports',
+                        title: 'Officer Reports',
+                        category: 'Administrative',
+                        duration: 10,
+                        speaker: 'Officers',
+                        description: 'Reports from the officers of the body, in order of rank.',
+                        motionText: '',
+                        documentUrl: '',
+                        locked: false, status: 'Pending', dispensation: 'Pending',
+                        subItems: []
+                    },
+                    {
+                        id: 'item-1',
+                        title: 'Public Park Improvement Grant Resolution',
+                        category: 'New Business',
+                        duration: 15,
+                        speaker: 'Director Shelby',
+                        description: 'Resolution approving state grant submission for municipal park renovations.',
+                        motionText: 'WHEREAS, the City Advisory Council recognizes the vital importance of municipal park infrastructure;\n\nBE IT RESOLVED, that the Executive Committee is authorized to execute and submit the 2026 State Park Grant Application in an amount not to exceed $150,000.',
+                        documentUrl: 'https://example.com/grant-proposal.pdf',
+                        locked: false, status: 'Pending', dispensation: 'Pending',
+                        subItems: []
+                    }
+                ],
+
+                history: [], histIndex: -1, pendingJSON: null, hasPending: false, snapTimer: null, skipUntil: 0,
+
+                liveIndex: 0, timerSeconds: 0, extraSeconds: 0, timerRunning: false, timerInterval: null,
+
+                init() { this.loadSaved(); this.$nextTick(() => { this.initSortable(); }); },
+                // ---------- AUTOSAVE (browser localStorage) ----------
+                storageKey: 'agendaBuilder.state.v1',
+                saveTimer: null,
+                confirmReset: false,
+                lastSaved: '',
+                loadSaved() {
+                    try {
+                        const raw = localStorage.getItem(this.storageKey);
+                        if (!raw) return;
+                        const data = JSON.parse(raw);
+                        if (!data || !Array.isArray(data.items)) return;
+                        if (data.meeting) Object.assign(this.meeting, data.meeting);
+                        if (Array.isArray(data.categories)) this.categories.splice(0, this.categories.length, ...data.categories);
+                        this.items.splice(0, this.items.length, ...data.items);
+                        if (Array.isArray(data.roster)) this.roster.splice(0, this.roster.length, ...data.roster);
+                        this.quorumSetting = this.quorumFromData(data);
+                        this.lastSaved = raw;
+                        setTimeout(() => this.triggerToast('Restored your saved agenda'), 300);
+                    } catch (e) { /* storage unavailable or corrupt: start with defaults */ }
+                },
+                queueSave(json) {
+                    clearTimeout(this.saveTimer);
+                    this.saveTimer = setTimeout(() => {
+                        try { if (json !== this.lastSaved) { localStorage.setItem(this.storageKey, json); this.lastSaved = json; } } catch (e) { /* ignore */ }
+                    }, 500);
+                },
+                resetSaved() {
+                    if (!this.confirmReset) {
+                        this.confirmReset = true;
+                        setTimeout(() => { this.confirmReset = false; }, 3000);
+                        return;
+                    }
+                    try { localStorage.removeItem(this.storageKey); } catch (e) { /* ignore */ }
+                    clearTimeout(this.saveTimer);
+                    this.saveTimer = null;
+                    location.reload();
+                },
+                initSortable() {
+                    const el = document.getElementById('agenda-items-container');
+                    if (el) {
+                        if (this.sortableInstance) this.sortableInstance.destroy();
+                        this.sortableInstance = new Sortable(el, {
+                            handle: '.drag-handle', animation: 150,
+                            onEnd: (evt) => {
+                                if (evt.oldIndex !== evt.newIndex) {
+                                    const moved = this.items.splice(evt.oldIndex, 1)[0];
+                                    this.items.splice(evt.newIndex, 0, moved);
+                                }
+                            }
+                        });
+                    }
+                },
+                // ---------- ROSTER / ROLL CALL ----------
+                makeMember(name, title, voting = true, alternate = false) {
+                    return { id: 'mem-' + Date.now() + '-' + Math.random().toString(36).substr(2, 4), name: name.trim(), title: (title || '').trim(), voting: !!voting && !alternate, alternate: !!alternate, attendance: 'Unmarked' };
+                },
+                rosterHasName(name) { return this.roster.some(m => m.name.trim().toLowerCase() === name.trim().toLowerCase()); },
+                addMember() {
+                    const name = (this.newMember.name || '').trim();
+                    if (!name) return;
+                    if (this.rosterHasName(name)) { this.triggerToast(name + ' is already on the roster'); return; }
+                    this.roster.push(this.makeMember(name, this.newMember.title, this.newMember.voting));
+                    this.newMember = { name: '', title: '', voting: true };
+                },
+                addBulkMembers() {
+                    let added = 0, skipped = 0;
+                    (this.bulkNames || '').split(/\r?\n/).forEach(line => {
+                        const parts = line.split(/[,\t]/);
+                        const name = (parts.shift() || '').trim();
+                        if (!name) return;
+                        if (this.rosterHasName(name)) { skipped++; return; }
+                        this.roster.push(this.makeMember(name, parts.join(', ')));
+                        added++;
+                    });
+                    this.bulkNames = '';
+                    this.triggerToast('Added ' + added + (skipped ? ' (' + skipped + ' duplicate' + (skipped > 1 ? 's' : '') + ' skipped)' : ''));
+                },
+                removeMember(id) {
+                    // Alternates assigned to a removed member become At-Large rather than being lost
+                    this.roster.forEach(a => { if (a.assignedTo === id) a.assignedTo = null; });
+                    this.roster = this.roster.filter(m => m.id !== id);
+                },
+                clearRoster() {
+                    if (this.roster.length === 0) return;
+                    if (!this.confirmClearRoster) {
+                        this.confirmClearRoster = true;
+                        clearTimeout(this.confirmClearTimer);
+                        this.confirmClearTimer = setTimeout(() => { this.confirmClearRoster = false; }, 3000);
+                        return;
+                    }
+                    clearTimeout(this.confirmClearTimer);
+                    this.confirmClearRoster = false;
+                    this.roster.splice(0, this.roster.length);
+                    this.triggerToast('Roster cleared (Undo can restore it)');
+                },
+                assignableMembers() { return this.roster.filter(m => !m.alternate); },
+                parentOf(m) { return m && m.alternate && m.assignedTo ? (this.roster.find(x => x.id === m.assignedTo && !x.alternate) || null) : null; },
+                rowDepth(m) { return this.parentOf(m) ? 1 : 0; },
+                atLargeAlternates() { return this.roster.filter(a => a.alternate && !this.parentOf(a)); },
+                isFirstAtLarge(m) { const l = this.atLargeAlternates(); return l.length > 0 && l[0].id === m.id; },
+                primaryNumber(m) { return this.roster.filter(x => !x.alternate).findIndex(x => x.id === m.id) + 1; },
+                rosterRows() {
+                    const out = [];
+                    this.roster.filter(m => !m.alternate).forEach(m => {
+                        out.push(m);
+                        this.roster.filter(a => a.alternate && a.assignedTo === m.id).forEach(a => out.push(a));
+                    });
+                    this.atLargeAlternates().forEach(a => out.push(a));
+                    return out;
+                },
+                openAlternateModal(parentId = null) {
+                    this.alternateForm = { name: '', type: parentId ? 'assigned' : 'atLarge', parentId: parentId || '' };
+                    this.showAlternateModal = true;
+                },
+                saveAlternate() {
+                    const name = (this.alternateForm.name || '').trim();
+                    if (!name) return;
+                    if (this.rosterHasName(name)) { this.triggerToast(name + ' is already on the roster'); return; }
+                    const assigned = this.alternateForm.type === 'assigned';
+                    if (assigned && !this.alternateForm.parentId) { this.triggerToast('Select the member this alternate is for'); return; }
+                    const alt = this.makeMember(name, '', false, true);
+                    alt.assignedTo = assigned ? this.alternateForm.parentId : null;
+                    this.roster.push(alt);
+                    this.showAlternateModal = false;
+                    this.triggerToast('Alternate added');
+                },
+                markAllAttendance(status) { this.roster.forEach(m => { m.attendance = status; }); },
+                votingCount() { return this.roster.filter(m => !m.alternate).length; },
+                presentVotingCount() { return this.roster.filter(m => (!m.alternate && m.attendance === 'Present') || this.isSubstitute(m)).length; },
+                isSubstitute(m) {
+                    if (!m.alternate || !m.assignedTo || m.attendance !== 'Present') return false;
+                    const p = this.roster.find(x => x.id === m.assignedTo);
+                    return !!(p && !p.alternate && this.isNotAttending(p));
+                },
+                substituteCount() { return this.roster.filter(m => this.isSubstitute(m)).length; },
+                requiredQuorum() {
+                    const total = this.votingCount();
+                    const q = this.quorumSetting || { mode: 'default', value: 0 };
+                    if (q.mode === 'number') return Math.max(0, Math.ceil(Number(q.value) || 0));
+                    if (q.mode === 'percent') return Math.max(0, Math.ceil(total * Math.min(100, Number(q.value) || 0) / 100));
+                    return Math.ceil(total / 2);
+                },
+                quorumDescription() {
+                    const q = this.quorumSetting || { mode: 'default' };
+                    const total = this.votingCount();
+                    if (q.mode === 'number') return '(set manually)';
+                    if (q.mode === 'percent') return '(' + Number(q.value) + '% of ' + total + ' voting members, rounded up)';
+                    return '(default: half of ' + total + ' voting members, rounded up)';
+                },
+                startQuorumEdit() {
+                    const q = this.quorumSetting || { mode: 'default', value: 0 };
+                    this.quorumDraft = q.mode === 'percent' ? { mode: 'percent', value: q.value } : { mode: 'number', value: q.mode === 'number' ? q.value : this.requiredQuorum() };
+                    this.editingQuorum = true;
+                },
+                applyQuorum() {
+                    let v = Number(this.quorumDraft.value);
+                    if (!isFinite(v) || v <= 0) { this.triggerToast('Enter a number greater than 0'); return; }
+                    if (this.quorumDraft.mode === 'percent') v = Math.min(100, v); else v = Math.ceil(v);
+                    this.quorumSetting = { mode: this.quorumDraft.mode, value: v };
+                    this.editingQuorum = false;
+                },
+                resetQuorum() { this.quorumSetting = { mode: 'default', value: 0 }; this.editingQuorum = false; },
+                quorumFromData(data) {
+                    if (data.quorumSetting) return data.quorumSetting;
+                    if (Number(data.quorum) > 0) return { mode: 'number', value: Number(data.quorum) };
+                    return { mode: 'default', value: 0 };
+                },
+                quorumMet() { const r = this.requiredQuorum(); return r > 0 ? this.presentVotingCount() >= r : true; },
+
+                // ---------- UNDO / REDO ----------
+                trackState() {
+                    // Reads all tracked state (so Alpine re-runs this on any change), then
+                    // schedules the snapshot outside of effect tracking.
+                    const json = JSON.stringify({ meeting: this.meeting, categories: this.categories, items: this.items, roster: this.roster, quorumSetting: this.quorumSetting });
+                    queueMicrotask(() => { this.scheduleSnapshot(json); this.queueSave(json); });
+                },
+                scheduleSnapshot(json) {
+                    if (Date.now() < this.skipUntil) return;
+                    if (this.histIndex < 0) { this.history = [json]; this.histIndex = 0; return; }
+                    if (json === this.history[this.histIndex] && !this.hasPending) return;
+                    this.pendingJSON = json; this.hasPending = true;
+                    clearTimeout(this.snapTimer);
+                    this.snapTimer = setTimeout(() => this.commitSnapshot(), 600);
+                },
+                commitSnapshot() {
+                    clearTimeout(this.snapTimer);
+                    if (!this.hasPending) return;
+                    this.hasPending = false;
+                    const json = this.pendingJSON;
+                    if (json === this.history[this.histIndex]) return;
+                    this.history = this.history.slice(0, this.histIndex + 1);
+                    this.history.push(json);
+                    if (this.history.length > 100) this.history.shift();
+                    this.histIndex = this.history.length - 1;
+                },
+                hasRealPending() { return this.hasPending && this.pendingJSON !== this.history[this.histIndex]; },
+                canUndo() { return this.histIndex > 0 || this.hasRealPending(); },
+                canRedo() { return !this.hasRealPending() && this.histIndex < this.history.length - 1; },
+                restoreSnapshot(json) {
+                    clearTimeout(this.snapTimer); this.hasPending = false;
+                    this.skipUntil = Date.now() + 400;
+                    const data = JSON.parse(json);
+                    if (data.meeting) Object.assign(this.meeting, data.meeting);
+                    this.categories.splice(0, this.categories.length, ...(data.categories || []));
+                    this.items.splice(0, this.items.length, ...(data.items || []));
+                    this.roster.splice(0, this.roster.length, ...(data.roster || []));
+                    this.quorumSetting = this.quorumFromData(data);
+                    this.showMotionModal = false; this.selectedMotionItem = null;
+                },
+                undo() {
+                    this.commitSnapshot();
+                    if (this.histIndex > 0) {
+                        this.histIndex--;
+                        this.restoreSnapshot(this.history[this.histIndex]);
+                        this.triggerToast('Undone');
+                    }
+                },
+                redo() {
+                    this.commitSnapshot();
+                    if (this.histIndex < this.history.length - 1) {
+                        this.histIndex++;
+                        this.restoreSnapshot(this.history[this.histIndex]);
+                        this.triggerToast('Redone');
+                    }
+                },
+                handleUndoKeys(e) {
+                    const t = e.target || {}; const tag = (t.tagName || '').toLowerCase();
+                    if (['input', 'textarea', 'select'].includes(tag) || t.isContentEditable) return;
+                    if (this.showLiveRunner || this.showAddModal || this.showEditModal || this.showSecondaryModal || this.showAmendModal || this.showVoteModal || this.showCategoryModal || this.showExportModal) return;
+                    if (!(e.ctrlKey || e.metaKey)) return;
+                    const k = (e.key || '').toLowerCase();
+                    if (k === 'z' && !e.shiftKey) { e.preventDefault(); this.undo(); }
+                    else if ((k === 'z' && e.shiftKey) || k === 'y') { e.preventDefault(); this.redo(); }
+                },
+
+                triggerToast(msg) { this.toast.message = msg; this.toast.show = true; setTimeout(() => { this.toast.show = false; }, 3000); },
+                calculateTotalMinutes() { return (this.items || []).reduce((sum, i) => sum + (Number(i?.duration) || 0), 0); },
+                calculatedAdjournmentTime() {
+                    if (!this.meeting?.startTime || typeof this.meeting.startTime !== 'string') return '';
+                    const totalMins = this.calculateTotalMinutes();
+                    let [hours, mins] = this.meeting.startTime.split(':').map(Number);
+                    if (isNaN(hours) || isNaN(mins)) return '';
+                    let d = new Date(); d.setHours(hours, mins + totalMins, 0, 0);
+                    let h = d.getHours(); let m = d.getMinutes();
+                    let ampm = h >= 12 ? 'PM' : 'AM'; h = h % 12 || 12;
+                    return `${h}:${m < 10 ? '0' + m : m} ${ampm}`;
+                },
+                getCategoryTotalMinutes(catName) { return (this.items || []).filter(i => i?.category === catName).reduce((sum, i) => sum + (Number(i?.duration) || 0), 0); },
+                getCategoryUsageCount(catName) { return (this.items || []).filter(i => i?.category === catName).length; },
+                getPresetIdx(cat) {
+                    const idx = this.colorPresets.findIndex(p => p.color === cat.color);
+                    return idx >= 0 ? idx : 0;
+                },
+                updateCategoryColor(cat, presetIdx) {
+                    const preset = this.colorPresets[presetIdx];
+                    if (preset) {
+                        cat.color = preset.color;
+                        cat.barColor = preset.barColor;
+                    }
+                },
+                filteredItems() {
+                    return (this.items || []).filter(item => {
+                        if (!item) return false;
+                        const matchesCategory = this.categoryFilter === 'ALL' || item.category === this.categoryFilter;
+                        const q = (this.searchQuery || '').toLowerCase();
+                        const titleMatch = item.title ? item.title.toLowerCase().includes(q) : false;
+                        const speakerMatch = item.speaker ? item.speaker.toLowerCase().includes(q) : false;
+                        return matchesCategory && (!q || titleMatch || speakerMatch);
+                    });
+                },
+                getCategoryStyle(catName) {
+                    const cat = (this.categories || []).find(c => c.name === catName);
+                    return cat ? cat.color : 'bg-slate-100 text-slate-800 border-slate-300';
+                },
+                toggleLock(item) {
+                    if (!item) return;
+                    if (!item.locked && (item.dispensation || 'Pending') === 'Pending') return;
+                    item.locked = !item.locked;
+                },
+                lockBaselineOrder() { (this.items || []).forEach((item, idx) => { if (item) item.originalIndex = idx; }); this.triggerToast('Baseline locked!'); },
+                resetToBaselineOrder() { (this.items || []).sort((a, b) => (a?.originalIndex ?? 0) - (b?.originalIndex ?? 0)); },
+                addCategory() {
+                    if (!this.newCategoryName.trim()) return;
+                    const preset = this.colorPresets[this.selectedColorIdx] || this.colorPresets[0];
+                    this.categories.push({ id: 'cat-' + Date.now(), name: this.newCategoryName.trim(), color: preset.color, barColor: preset.barColor });
+                    this.newCategoryName = '';
+                    this.triggerToast('Added category!');
+                },
+                deleteCategory(cat) { if (this.categories.length > 1) this.categories = this.categories.filter(c => c.id !== cat.id); },
+                openMotionModal(item) { this.selectedMotionItem = item; this.showMotionModal = true; },
+                openAddModal() {
+                    this.editingItemId = null;
+                    this.itemForm = { title: '', category: this.categories[0]?.name || 'Administrative', duration: 10, speaker: '', description: '', motionText: '', documentUrl: '' };
+                    this.showAddModal = true;
+                },
+                openEditModal(item) {
+                    if (!item) return;
+                    this.editingItemId = item.id;
+                    this.itemForm = { title: item.title || '', category: item.category || 'Administrative', duration: item.duration || 10, speaker: item.speaker || '', description: item.description || '', motionText: item.motionText || '', documentUrl: item.documentUrl || '' };
+                    this.showEditModal = true;
+                },
+                closeItemModal() { this.showAddModal = false; this.showEditModal = false; },
+                saveItem() {
+                    if (this.editingItemId) {
+                        const item = this.items.find(i => i.id === this.editingItemId);
+                        if (item) Object.assign(item, this.itemForm);
+                    } else {
+                        this.items.push({ id: 'item-' + Date.now(), ...this.itemForm, locked: false, status: 'Pending', dispensation: 'Pending', subItems: [] });
+                    }
+                    this.closeItemModal();
+                },
+                deleteItem(id) { this.items = this.items.filter(i => i.id !== id); },
+                // ---------- VOTING ----------
+                voteMembers(target) {
+                    const t = target || this.voteTargetItem();
+                    const votes = (t && t.votes) || {};
+                    const out = [];
+                    this.roster.filter(m => !m.alternate).forEach(p => {
+                        out.push(p);
+                        this.roster.filter(a => a.alternate && a.assignedTo === p.id && a.attendance === 'Present').forEach(a => {
+                            if (this.isSubstitute(a) || votes[p.id] === 'Cede') out.push(a);
+                        });
+                    });
+                    return out;
+                },
+                voteEligible(target) {
+                    const votes = (target && target.votes) || {};
+                    return this.voteMembers(target).filter(m => votes[m.id] !== 'Cede');
+                },
+                voteOptionsFor(m) { return m.alternate ? this.voteOptions.filter(o => o.value !== 'Cede') : this.voteOptions; },
+                altsOf(m) { return this.roster.filter(a => a.alternate && a.assignedTo === m.id); },
+                canCede(m) { return !m.alternate && !this.isNotAttending(m) && this.altsOf(m).some(a => a.attendance === 'Present'); },
+                cededTo(m) {
+                    if (this.voteOf(m) !== 'Cede') return '';
+                    return this.altsOf(m).filter(a => a.attendance === 'Present').map(a => a.name).join(', ');
+                },
+                voteTargetItem() { return this.findMotion(this.voteTargetId); },
+                findMotion(id) {
+                    if (!id) return null;
+                    for (const it of this.items) {
+                        if (it.id === id) return it;
+                        for (const sb of (it.subItems || [])) {
+                            if (sb.id === id) return sb;
+                            for (const c of (sb.subItems || [])) if (c.id === id) return c;
+                        }
+                    }
+                    return null;
+                },
+                thresholdRules: [
+                    { key: 'maj-cast', label: 'Majority of votes cast (RONR default)', num: 1, den: 2, strict: true, base: 'cast' },
+                    { key: '2/3-cast', label: 'Two-thirds of votes cast', num: 2, den: 3, strict: false, base: 'cast' },
+                    { key: '3/4-cast', label: 'Three-fourths of votes cast', num: 3, den: 4, strict: false, base: 'cast' },
+                    { key: 'maj-present', label: 'Majority of members present', num: 1, den: 2, strict: true, base: 'present' },
+                    { key: '2/3-present', label: 'Two-thirds of members present', num: 2, den: 3, strict: false, base: 'present' },
+                    { key: 'maj-entire', label: 'Majority of entire membership', num: 1, den: 2, strict: true, base: 'entire' },
+                    { key: 'unanimous', label: 'Unanimous (no "No" votes)', num: 1, den: 1, strict: false, base: 'cast' },
+                    { key: 'custom', label: 'Custom\u2026', num: 0, den: 100, strict: false, base: 'cast' }
+                ],
+                baseLabels: { cast: 'votes cast (Yes + No)', present: 'members present', entire: 'entire membership' },
+                ensureThreshold(t) { if (t && !t.threshold) t.threshold = { rule: 'maj-cast', pct: 60, base: 'cast' }; },
+                thresholdSpec(t) {
+                    const th = (t && t.threshold) || { rule: 'maj-cast', pct: 60, base: 'cast' };
+                    const r = this.thresholdRules.find(x => x.key === th.rule) || this.thresholdRules[0];
+                    if (r.key === 'custom') {
+                        const pct = Math.min(100, Math.max(0, Number(th.pct) || 0));
+                        return { key: 'custom', label: pct + '% of ' + (this.baseLabels[th.base] || this.baseLabels.cast), num: pct, den: 100, strict: false, base: th.base || 'cast' };
+                    }
+                    return r;
+                },
+                thresholdLabel(t) { return this.thresholdSpec(t).label; },
+                voteResult(t) {
+                    if (!t || this.voteRecordedCount(t) === 0) return null;
+                    const tl = this.voteTally(t);
+                    const yes = tl.Yes, no = tl.No, abstain = tl.Abstain;
+                    const spec = this.thresholdSpec(t);
+                    const baseN = spec.base === 'present' ? this.presentVotingCount() : spec.base === 'entire' ? this.votingCount() : (yes + no);
+                    let pass, needed;
+                    if (spec.key === 'unanimous') { pass = yes > 0 && no === 0; needed = null; }
+                    else {
+                        pass = baseN > 0 && yes > 0 && (spec.strict ? yes * spec.den > spec.num * baseN : yes * spec.den >= spec.num * baseN);
+                        needed = spec.strict ? Math.floor(spec.num * baseN / spec.den) + 1 : Math.ceil(spec.num * baseN / spec.den);
+                    }
+                    const baseName = spec.base === 'cast' ? 'cast' : spec.base === 'present' ? 'present' : 'in membership';
+                    const detail = spec.key === 'unanimous' ? 'needs at least one Yes and no No votes'
+                        : 'needs ' + needed + ' Yes of ' + baseN + ' ' + baseName;
+                    return { pass, yes, no, abstain, baseN, needed, label: spec.label, detail };
+                },
+                overrideKey: '',
+                resultOf(t) { return (t && t.confirmed) || this.voteResult(t); },
+                resultText(t) {
+                    const c = t && t.confirmed;
+                    if (!c) return (t && t.dispensation) || 'Pending';
+                    return (c.pass ? 'Pass ' : 'Fail ') + c.yes + '-' + c.no + '-' + c.abstain + ' (' + c.label + ')';
+                },
+                dispText(t) { return t && t.confirmed ? 'Result: ' + this.resultText(t) : 'Dispensation: ' + ((t && t.dispensation) || 'Pending'); },
+                recordResult(obj, disp) {
+                    if (disp === 'Passed' || disp === 'Defeated') {
+                        const r = this.voteResult(obj);
+                        if (r && (disp === 'Passed') === r.pass) {
+                            obj.confirmed = { pass: r.pass, yes: r.yes, no: r.no, abstain: r.abstain, label: r.label, detail: r.detail };
+                            return;
+                        }
+                    }
+                    if (obj.confirmed) delete obj.confirmed;
+                },
+                confirmMain() {
+                    const item = this.items[this.liveIndex];
+                    const r = this.voteResult(item);
+                    if (!item || !r) return;
+                    const disp = r.pass ? 'Passed' : 'Defeated';
+                    this.setItemStatus(item, disp);
+                    this.recordResult(item, disp);
+                    this.triggerToast('Result confirmed: ' + (r.pass ? 'Pass ' : 'Fail ') + r.yes + '-' + r.no + '-' + r.abstain);
+                },
+                confirmSub(sub) { const r = this.voteResult(sub); if (r) this.resolveSub(sub, r.pass ? 'Passed' : 'Defeated'); },
+                confirmChild(child) { const r = this.voteResult(child); if (r) this.resolveChild(child, r.pass ? 'Passed' : 'Defeated'); },
+                unlockResult(obj) {
+                    if (!obj) return;
+                    delete obj.confirmed;
+                    obj.dispensation = 'Pending';
+                    if ('status' in obj) obj.status = 'Pending';
+                    if ('locked' in obj) obj.locked = false;
+                    this.triggerToast('Result unlocked');
+                },
+                guardOutcome(obj, disp) {
+                    if (disp !== 'Passed' && disp !== 'Defeated') return true;
+                    const r = this.voteResult(obj);
+                    if (!r) return true;
+                    if ((disp === 'Passed') === r.pass) return true;
+                    const key = obj.id + ':' + disp;
+                    if (this.overrideKey === key) { this.overrideKey = ''; return true; }
+                    this.overrideKey = key;
+                    clearTimeout(this._overrideTimer);
+                    this._overrideTimer = setTimeout(() => { this.overrideKey = ''; }, 6000);
+                    this.triggerToast('The vote ' + (r.pass ? 'PASSED' : 'FAILED') + ' (Yes ' + r.yes + ' / No ' + r.no + '). Click ' + (disp === 'Passed' ? 'Pass' : 'Fail') + ' again to override.');
+                    return false;
+                },
+                openVote() { this.openVoteFor(this.items[this.liveIndex]); },
+                openVoteFor(obj) {
+                    if (!obj) return;
+                    this.ensureThreshold(obj);
+                    this.voteTargetId = obj.id;
+                    this.showVoteModal = true;
+                },
+                isNotAttending(m) { return m.attendance === 'Absent' || m.attendance === 'Excused'; },
+                voteOf(member) { const t = this.voteTargetItem(); return t && t.votes ? (t.votes[member.id] || '') : ''; },
+                setVote(member, value) {
+                    const t = this.voteTargetItem();
+                    if (!t || this.isNotAttending(member)) return;
+                    if (t.confirmed) { this.triggerToast('Result is confirmed \u2014 unlock it to change votes'); return; }
+                    if (value === 'Cede' && !this.canCede(member)) return;
+                    if (!t.votes) t.votes = {};
+                    const prev = t.votes[member.id];
+                    if (prev === value) delete t.votes[member.id];
+                    else t.votes[member.id] = value;
+                    if (prev === 'Cede' && t.votes[member.id] !== 'Cede') {
+                        this.altsOf(member).forEach(a => { delete t.votes[a.id]; });
+                    }
+                },
+                clearVotes() { const t = this.voteTargetItem(); if (!t) return; if (t.confirmed) { this.triggerToast('Result is confirmed \u2014 unlock it to change votes'); return; } t.votes = {}; },
+                voteTally(target) {
+                    const out = { Yes: 0, No: 0, Abstain: 0, Cede: 0, none: 0 };
+                    this.voteMembers(target).forEach(m => {
+                        const v = target && target.votes ? target.votes[m.id] : '';
+                        if (v === 'Cede') out.Cede++;
+                        else if (v && out[v] !== undefined) out[v]++;
+                        else out.none++;
+                    });
+                    return out;
+                },
+                voteRecordedCount(target) {
+                    if (!target || !target.votes) return 0;
+                    const ids = new Set(this.voteEligible(target).map(m => m.id));
+                    return Object.keys(target.votes).filter(id => ids.has(id)).length;
+                },
+                openSecondaryModal() {
+                    if (!this.items[this.liveIndex]) return;
+                    this.secondaryForm = { title: 'Amendment', speaker: '', motionText: '' };
+                    this.showSecondaryModal = true;
+                },
+                saveSecondary() {
+                    const item = this.items[this.liveIndex];
+                    if (!item) { this.showSecondaryModal = false; return; }
+                    if (!item.subItems) item.subItems = [];
+                    item.subItems.push({
+                        id: 'sub-' + Date.now() + '-' + Math.random().toString(36).substr(2, 4),
+                        title: (this.secondaryForm.title || '').trim() || 'Amendment',
+                        speaker: (this.secondaryForm.speaker || '').trim(),
+                        motionText: this.secondaryForm.motionText || '',
+                        documentUrl: '',
+                        dispensation: 'Pending',
+                        locked: false,
+                        subItems: []
+                    });
+                    this.showSecondaryModal = false;
+                    this.triggerToast('Secondary motion added');
+                },
+                openLiveRunner() { this.liveIndex = 0; this.resetTimer(); this.showLiveRunner = true; },
+                setLiveItem(idx) { this.liveIndex = idx; this.resetTimer(); },
+                nextLiveItem() {
+                    if (this.liveIndex < this.items.length - 1) this.setLiveItem(this.liveIndex + 1);
+                    else this.triggerToast('End of agenda');
+                },
+                prevLiveItem() { if (this.liveIndex > 0) this.setLiveItem(this.liveIndex - 1); },
+                setItemStatus(item, status) { if (item) { item.status = status; item.dispensation = status; } },
+                resolveMain(disp) {
+                    const item = this.items[this.liveIndex];
+                    if (!item) return;
+                    if (!this.guardOutcome(item, disp)) return;
+                    this.recordResult(item, disp);
+                    this.setItemStatus(item, disp);
+                    this.timerRunning = false; clearInterval(this.timerInterval);
+                    this.triggerToast(item.title + ': ' + disp);
+                    this.nextLiveItem();
+                },
+                resolveSub(sub, disp) {
+                    if (!sub) return;
+                    if (disp && disp.startsWith('Postponed')) { this.triggerToast('An amendment cannot be postponed (RONR 12, 14:4)'); return; }
+                    if (disp !== 'Pending' && (sub.subItems || []).some(c => !c.dispensation || c.dispensation === 'Pending')) {
+                        this.triggerToast('Dispose of the amendment to this amendment first');
+                        return;
+                    }
+                    if (!this.guardOutcome(sub, disp)) return;
+                    this.recordResult(sub, disp);
+                    sub.dispensation = disp;
+                    if (disp === 'Pending') sub.locked = false;
+                    else this.triggerToast('Secondary motion: ' + disp);
+                },
+                currentMotionId() {
+                    const subs = this.items[this.liveIndex]?.subItems || [];
+                    const pending = x => !x.dispensation || x.dispensation === 'Pending';
+                    for (const sub of subs) {
+                        if (!pending(sub)) continue;
+                        const child = (sub.subItems || []).find(pending);
+                        return child ? child.id : sub.id;
+                    }
+                    return null;
+                },
+                currentSubId() { return this.currentMotionId(); },
+                openAmendModal(sub) {
+                    const item = this.items[this.liveIndex];
+                    if (!item || !sub) return;
+                    this.amendTarget = { itemId: item.id, subId: sub.id };
+                    this.amendForm = { title: 'Amendment to the Amendment', speaker: '', motionText: '' };
+                    this.showAmendModal = true;
+                },
+                amendTargetTitle() {
+                    const item = this.items.find(i => i.id === this.amendTarget.itemId);
+                    const sub = item && (item.subItems || []).find(x => x.id === this.amendTarget.subId);
+                    return sub ? sub.title : '';
+                },
+                saveAmendment() {
+                    const item = this.items.find(i => i.id === this.amendTarget.itemId);
+                    const sub = item && (item.subItems || []).find(x => x.id === this.amendTarget.subId);
+                    if (!sub) { this.showAmendModal = false; return; }
+                    if (!sub.subItems) sub.subItems = [];
+                    sub.subItems.push({
+                        id: 'amd-' + Date.now() + '-' + Math.random().toString(36).substr(2, 4),
+                        title: (this.amendForm.title || '').trim() || 'Amendment to the Amendment',
+                        speaker: (this.amendForm.speaker || '').trim(),
+                        motionText: this.amendForm.motionText || '',
+                        documentUrl: '',
+                        dispensation: 'Pending',
+                        locked: false
+                    });
+                    this.showAmendModal = false;
+                    this.triggerToast('Amendment to the amendment added');
+                },
+                resolveChild(child, disp) {
+                    if (!child) return;
+                    if (disp && disp.startsWith('Postponed')) { this.triggerToast('An amendment cannot be postponed (RONR 12, 14:4)'); return; }
+                    if (!this.guardOutcome(child, disp)) return;
+                    this.recordResult(child, disp);
+                    child.dispensation = disp;
+                    if (disp !== 'Pending') this.triggerToast('Amendment to the amendment: ' + disp);
+                },
+                dispBadgeLight(d) {
+                    if (d === 'Passed') return 'bg-emerald-100 text-emerald-800 border border-emerald-300';
+                    if (d === 'Defeated') return 'bg-red-100 text-red-800 border border-red-300';
+                    if (d && d.startsWith('Postponed')) return 'bg-sky-100 text-sky-800 border border-sky-300';
+                    return 'bg-slate-100 text-slate-600 border border-slate-300';
+                },
+                dispBadge(d) {
+                    if (d === 'Passed') return 'bg-emerald-600/30 text-emerald-300 border border-emerald-500/50';
+                    if (d === 'Defeated') return 'bg-red-600/30 text-red-300 border border-red-500/50';
+                    if (d && d.startsWith('Postponed')) return 'bg-sky-600/30 text-sky-300 border border-sky-500/50';
+                    return 'bg-slate-800 text-slate-400 border border-slate-700';
+                },
+                startTicking() {
+                    clearInterval(this.timerInterval);
+                    this.timerRunning = true;
+                    this.timerInterval = setInterval(() => {
+                        if (this.timerSeconds > 0) this.timerSeconds--;
+                        if (this.timerSeconds <= 0) {
+                            this.timerSeconds = 0;
+                            this.timerRunning = false;
+                            clearInterval(this.timerInterval);
+                        }
+                    }, 1000);
+                },
+                toggleTimer() {
+                    if (this.timerRunning) { this.timerRunning = false; clearInterval(this.timerInterval); }
+                    else if (this.timerSeconds > 0) this.startTicking();
+                },
+                addTime(minutes) {
+                    const wasExpired = this.timerSeconds === 0;
+                    this.timerSeconds += minutes * 60;
+                    this.extraSeconds += minutes * 60;
+                    // If time had run out, an extension resumes the clock
+                    if (wasExpired) this.startTicking();
+                    this.triggerToast('Added ' + minutes + ' minute' + (minutes > 1 ? 's' : ''));
+                },
+                closeLiveRunner() {
+                    this.timerRunning = false; clearInterval(this.timerInterval);
+                    this.showLiveRunner = false;
+                },
+                resetTimer() {
+                    this.timerRunning = false; clearInterval(this.timerInterval);
+                    this.extraSeconds = 0;
+                    const item = this.items[this.liveIndex];
+                    this.timerSeconds = item ? (item.duration || 10) * 60 : 0;
+                },
+                formatTimer(secs) {
+                    const m = Math.floor(secs / 60); const s = secs % 60;
+                    return `${m < 10 ? '0' + m : m}:${s < 10 ? '0' + s : s}`;
+                },
+                toRoman(num) {
+                    const lookup = {M:1000,CM:900,D:500,CD:400,C:100,XC:90,L:50,XL:40,X:10,IX:9,V:5,IV:4,I:1};
+                    let roman = ''; for (let i in lookup) { while (num >= lookup[i]) { roman += i; num -= lookup[i]; } }
+                    return roman || 'I';
+                },
+                copyAgendaMarkdown() {
+                    let text = `AGENDA: ${this.meeting.title}\n\n`;
+                    this.items.forEach((item, idx) => {
+                        text += `${this.toRoman(idx + 1)}. ${item.title} (${item.duration}m)${item.confirmed ? ' [' + this.resultText(item) + ']' : ''}\n`;
+                        (item.subItems || []).forEach((sub, sIdx) => {
+                            text += `   ${this.toRoman(idx + 1)}.${sIdx + 1} ${sub.title} [${this.resultText(sub)}]\n`;
+                            (sub.subItems || []).forEach((child, cIdx) => {
+                                text += `      ${this.toRoman(idx + 1)}.${sIdx + 1}.${cIdx + 1} ${child.title} [${this.resultText(child)}]\n`;
+                            });
+                        });
+                    });
+                    const ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); document.body.removeChild(ta);
+                    this.triggerToast('Plaintext copied!');
+                },
+                exportJSON() {
+                    const state = { meeting: this.meeting, categories: this.categories, items: this.items, roster: this.roster, quorumSetting: this.quorumSetting };
+                    const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+                    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'agenda.json'; a.click();
+                },
+                importJSON(event) {
+                    const file = event.target.files[0]; if (!file) return;
+                    const reader = new FileReader();
+                    reader.onload = (e) => {
+                        try {
+                            const data = JSON.parse(e.target.result);
+                            if (data.meeting) Object.assign(this.meeting, data.meeting);
+                            if (data.categories) this.categories.splice(0, this.categories.length, ...data.categories);
+                            if (data.items) this.items.splice(0, this.items.length, ...data.items);
+                            if (data.roster) this.roster.splice(0, this.roster.length, ...data.roster);
+                            if (data.quorumSetting !== undefined || data.quorum !== undefined) this.quorumSetting = this.quorumFromData(data);
+                            this.showExportModal = false;
+                            this.triggerToast('Imported successfully!');
+                        } catch (err) { this.triggerToast('Invalid JSON file.'); }
+                    };
+                    reader.readAsText(file);
+                }
+            }));
+        });
+    </script>
+</body>
+</html>
