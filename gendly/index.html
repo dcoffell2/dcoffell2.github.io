@@ -477,10 +477,12 @@
                         </div>
                     </div>
 
-                    <div class="max-h-60 overflow-y-auto space-y-2 pr-1">
+                    <div class="text-[10px] text-slate-400 -mb-2">Drag <i class="fa-solid fa-grip-vertical"></i> to reorder. The order is used for the time allocations card, filters and dropdowns.</div>
+                    <div id="category-sort-container" class="max-h-60 overflow-y-auto space-y-2 pr-1">
                         <template x-for="cat in categories" :key="cat.id">
                             <div class="flex justify-between items-center p-2.5 bg-white border border-slate-200 rounded-lg">
                                 <div class="flex items-center space-x-2">
+                                    <span class="cat-drag-handle cursor-grab text-slate-400 hover:text-slate-600 px-1"><i class="fa-solid fa-grip-vertical"></i></span>
                                     <span class="px-2.5 py-0.5 rounded text-xs font-semibold border" :class="cat.color" x-text="cat.name"></span>
                                     <span class="text-[10px] text-slate-400" x-text="getCategoryUsageCount(cat.name) + ' items'"></span>
                                 </div>
@@ -1371,7 +1373,7 @@
 
                 liveIndex: 0, timerSeconds: 0, extraSeconds: 0, timerRunning: false, timerInterval: null,
 
-                init() { this.loadSaved(); this.$nextTick(() => { this.initSortable(); }); },
+                init() { this.loadSaved(); this.$nextTick(() => { this.initSortable(); this.initCategorySortable(); }); },
                 // ---------- AUTOSAVE (browser localStorage) ----------
                 storageKey: 'agendaBuilder.state.v1',
                 saveTimer: null,
@@ -1408,6 +1410,19 @@
                     clearTimeout(this.saveTimer);
                     this.saveTimer = null;
                     location.reload();
+                },
+                initCategorySortable() {
+                    const el = document.getElementById('category-sort-container');
+                    if (!el || typeof Sortable === 'undefined') return;
+                    new Sortable(el, {
+                        handle: '.cat-drag-handle', animation: 150,
+                        onEnd: (evt) => {
+                            if (evt.oldIndex !== evt.newIndex) {
+                                const moved = this.categories.splice(evt.oldIndex, 1)[0];
+                                this.categories.splice(evt.newIndex, 0, moved);
+                            }
+                        }
+                    });
                 },
                 initSortable() {
                     const el = document.getElementById('agenda-items-container');
