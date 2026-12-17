@@ -1240,7 +1240,11 @@
                 <div class="p-6 space-y-4">
                     <button type="button" @click="exportJSON()" class="w-full bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold py-2.5 rounded-lg">Export JSON</button>
                     <hr>
-                    <input type="file" @change="importJSON($event)" accept=".json" class="block w-full text-xs text-slate-500">
+                    <input type="file" x-ref="importInput" @change="importFile = $event.target.files[0] || null" accept=".json" class="block w-full text-xs text-slate-500">
+                    <button type="button" x-show="importFile" @click="importJSON()" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold py-2.5 rounded-lg">
+                        <i class="fa-solid fa-file-import mr-1"></i>Import <span x-text="importFile ? importFile.name : ''"></span>
+                    </button>
+                    <div x-show="importFile" class="text-[11px] text-slate-500">Importing replaces the current agenda, categories and roster.</div>
                     <hr>
                     <div class="text-[11px] text-slate-500">Your agenda, roster and votes are saved automatically in this browser. Export JSON for a backup you can move to another device.</div>
                     <button type="button" @click="resetSaved()" class="w-full bg-red-50 hover:bg-red-100 text-red-700 border border-red-300 text-xs font-bold py-2 rounded-lg" x-text="confirmReset ? 'Click again to erase and reset' : 'Erase Saved Data & Reset'"></button>
@@ -2018,8 +2022,9 @@
                     const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
                     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'agenda.json'; a.click();
                 },
-                importJSON(event) {
-                    const file = event.target.files[0]; if (!file) return;
+                importFile: null,
+                importJSON() {
+                    const file = this.importFile; if (!file) return;
                     const reader = new FileReader();
                     reader.onload = (e) => {
                         try {
@@ -2030,6 +2035,8 @@
                             if (data.roster) this.roster.splice(0, this.roster.length, ...data.roster);
                             if (data.quorumSetting !== undefined || data.quorum !== undefined) this.quorumSetting = this.quorumFromData(data);
                             this.showExportModal = false;
+                            this.importFile = null;
+                            if (this.$refs.importInput) this.$refs.importInput.value = '';
                             this.triggerToast('Imported successfully!');
                         } catch (err) { this.triggerToast('Invalid JSON file.'); }
                     };
