@@ -793,6 +793,14 @@ const tstat=t=>{const x=TS[t],r=x&&RK[t],ok=YDS[t]&&r&&r.py;
   const gain="gained | allowed per game, with NFL rank (earned: 1 = most; allowed: 1 = fewest)";
   return `<div class="tg">${row("k",`<b class="tmn">${esc(t)}</b>`+" · offense","defense")}${x?row("yd","Pts/G: <b>"+x.pf.toFixed(1)+"</b>"+rk(r.pf),"<b>"+x.pa.toFixed(1)+"</b>"+rk(r.pa)):row("yd","—","—")}${ok?row("yd","PassYd/G: "+yp(YDS[t][3],r.pe),yp(YDS[t][0],r.py),"Passing yards "+gain)+row("yd","RushYd/G: "+yp(YDS[t][4],r.re),yp(YDS[t][1],r.ru),"Rushing yards "+gain):row("yd","&nbsp;","&nbsp;")+row("yd","&nbsp;","&nbsp;")}</div>`;};
 let RK={};
+/* Keep the position chips one height across a row of cards: the tallest chip row (extra weather reasons) sets it for the whole row. */
+function eqChips(){
+  const all=[...document.querySelectorAll("#board .fchips")];all.forEach(e=>{e.style.minHeight="";});
+  const rows={};all.forEach(e=>{const g=e.closest(".g");if(!g||!e.offsetParent)return;const k=Math.round(g.getBoundingClientRect().top);(rows[k]=rows[k]||[]).push(e);});
+  for(const k in rows){const m=Math.max(...rows[k].map(e=>e.offsetHeight));rows[k].forEach(e=>{e.style.minHeight=m+"px";});}
+}
+{const _render=render;render=function(){_render.apply(this,arguments);try{eqChips();}catch(e){}};}
+addEventListener("resize",()=>{try{eqChips();}catch(e){}});
 /* ===== Last 4 games + team leaders (expandable section of each stat block; live data only) ===== */
 const L4={},LDR={},GY={},L4OPEN=new Set();let l4P=null;const ldP={};
 const seasonYr=()=>{const d=new Date();return d.getMonth()<=2?d.getFullYear()-1:d.getFullYear();};
