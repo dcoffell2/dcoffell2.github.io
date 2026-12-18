@@ -1022,7 +1022,7 @@ function wxCells(g,roof){
   if(!isPlayed(g)&&isLive(g)) return liveCells(g);
   if(isPlayed(g)){
     const ld=(L,k,lab)=>L&&L[k]?`<span class="pl">${lab}: ${esc(L[k].n)} · ${L[k].y} yds</span>`:"";
-    const col=(t,pts,L,win,left)=>`<div class="pc"><span class="fs">${esc(t)} <b>${pts}</b>${win?' <span class="wn">Winner</span>':""}</span>${ld(L,"p","Pass")}${ld(L,"r","Rush")}${ld(L,"c","Rec")}</div>`;
+    const col=(t,pts,L,win,left)=>`<div class="pc"><span class="fs">${win&&left?'<span class="wn">Winner</span> ':""}${esc(t)} <b>${pts}</b>${win&&!left?' <span class="wn">Winner</span>':""}</span>${ld(L,"p","Pass")}${ld(L,"r","Rush")}${ld(L,"c","Rec")}</div>`;
     const sc=g.score?`<span class="pg">${col(g.away,g.score.a,g.lead?.a,g.score.a>g.score.h,true)}<span class="pa">@</span>${col(g.home,g.score.h,g.lead?.h,g.score.h>g.score.a)}</span>`:"";
     return `<div class="played"><span class="n">Game Complete</span>${sc}</div>`;}
   const na=t=>`<div><span class="k">${t[0]}</span><span class="n na">${t[1]}</span></div>`;
@@ -1082,7 +1082,7 @@ function renderWxCard(){
     lines.push(`<div class="cl">${esc(g.away)} @ ${esc(g.home)}: <b>${fmtPop(pop)}</b> ${t===PT_NONE?"precipitation":esc(t.toLowerCase())}${roofTBD(g)?` <span class="tbd">Roof TBD</span>`:""}</div>`);
   }
   el.className=kind;
-  el.innerHTML=`<h2>Precip Likely (50%+)</h2>`+(lines.length?lines.join(""):`<div class="cl none">None Expected</div>`);
+  el.innerHTML=`<h2>Precip Likely (min. 50%)</h2>`+(lines.length?lines.join(""):`<div class="cl none">None Expected</div>`);
 }
 function renderClinchCard(){
   const el=$("clinchcard");if(!el)return;
