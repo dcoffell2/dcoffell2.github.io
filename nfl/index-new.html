@@ -991,7 +991,15 @@ const lbBlock=(g,t)=>{const x=(LB[g.id]||{})[t];
 const l4Section=g=>{const lv=boxSec(g),fin=lv&&!liveSec(g);
   return `<details class="l4" data-id="${esc(g.id)}"${L4OPEN.has(g.id)?" open":""}><summary><span class="car">▸</span>${fin?"Final game stats &amp; leaders":lv?"Live game stats &amp; leaders":"Last 4 games &amp; team leaders"}</summary>${mode==="live"?`<div class="lw lv">${lv?lbBlock(g,g.away)+lbBlock(g,g.home):l4Block(g.away)+l4Block(g.home)}</div>`:`<div class="lh">Available with live data</div>`}</details>`;};
 document.addEventListener("toggle",e=>{const d=e.target;if(!d.classList||!d.classList.contains("l4"))return;const id=d.dataset.id;
-  if(d.open){L4OPEN.add(id);const g=games.find(x=>String(x.id)===id);if(g&&mode==="live"){if(boxSec(g))ensureBox(g);else startL4(g);}}else L4OPEN.delete(id);},true);
+  if(d.open===L4OPEN.has(id))return;
+  const apply=(el,open)=>{const i=el.dataset.id;if(open)L4OPEN.add(i);else L4OPEN.delete(i);
+    if(open){const g=games.find(x=>String(x.id)===i);if(g&&mode==="live"){if(boxSec(g))ensureBox(g);else startL4(g);}}};
+  apply(d,d.open);
+  /* open or close every card in the same row of the grid together */
+  const art=d.closest("article.g");if(art){const top=art.getBoundingClientRect().top;
+    document.querySelectorAll("#board article.g").forEach(o=>{if(o===art||Math.abs(o.getBoundingClientRect().top-top)>3)return;
+      const od=o.querySelector("details.l4");if(od&&od.open!==d.open){apply(od,d.open);od.open=d.open;}});}
+},true);
 
 const FB='<svg class="fb" viewBox="0 0 24 14" width="20" height="12" role="img" aria-label="Has possession"><ellipse cx="12" cy="7" rx="11" ry="6.2" fill="#8a4b1f"/><path d="M7 7h10M10 4.8v4.4M12 4.4v5.2M14 4.8v4.4" stroke="#fff" stroke-width="1" stroke-linecap="round"/></svg>';
 function liveCells(g){
