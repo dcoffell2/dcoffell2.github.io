@@ -1068,8 +1068,8 @@ function renderElimCard(){
 }
 /* Retractable-roof stadium whose roof status has not been announced yet */
 const roofTBD=g=>{const v=V[g.home];return !!v&&v.roof==="ret"&&!g.roofClosed&&!g.roofOpen&&!isPlayed(g)&&!isLive(g)&&!isSusp(g);};
-/* Games where precipitation is heavily favoured: 70%+ chance in the forecast, not played yet, not indoors. */
-const HEAVY_PRECIP=70;
+/* Games where precipitation is heavily favoured: 50%+ chance in the forecast, not played yet, not indoors. */
+const HEAVY_PRECIP=50;
 function renderWxCard(){
   const el=$("wxcard");if(!el)return;
   const lines=[];let kind="";const rankK={"":0,wr:1,wm:2,ws:3};
@@ -1082,7 +1082,7 @@ function renderWxCard(){
     lines.push(`<div class="cl">${esc(g.away)} @ ${esc(g.home)}: <b>${fmtPop(pop)}</b> ${t===PT_NONE?"precipitation":esc(t.toLowerCase())}${roofTBD(g)?` <span class="tbd">Roof TBD</span>`:""}</div>`);
   }
   el.className=kind;
-  el.innerHTML=`<h2>Precip Likely</h2>`+(lines.length?lines.join(""):`<div class="cl none">None Expected</div>`);
+  el.innerHTML=`<h2>Precip Likely (50%+)</h2>`+(lines.length?lines.join(""):`<div class="cl none">None Expected</div>`);
 }
 function renderClinchCard(){
   const el=$("clinchcard");if(!el)return;
