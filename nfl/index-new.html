@@ -97,6 +97,9 @@ h2{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute
 .ts .rk{display:inline-block;font-size:10px;font-weight:700;line-height:1.35;padding:0 5px;border-radius:99px;margin:0 2px;top:-1px;vertical-align:baseline;position:relative;background:#e0b000;color:#000}
 .ts .rk.top,.ts .rk.bot{color:#fff}
 .tmn{color:#fff;font-weight:800}
+@keyframes blinkUp{0%{background:#1fa64a;color:#fff}100%{background:transparent}}
+@keyframes blinkDn{0%{background:#d32f2f;color:#fff}100%{background:transparent}}
+.l4 .up{animation:blinkUp 1s linear 1;border-radius:4px}.l4 .dn{animation:blinkDn 1s linear 1;border-radius:4px}
 .l4{grid-column:1/-1;margin-top:6px;border-top:1px solid var(--line);padding-top:4px}
 .l4>summary{list-style:none;cursor:pointer;text-align:center;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);padding:4px 0;user-select:none}
 .l4>summary::-webkit-details-marker{display:none}
@@ -884,7 +887,17 @@ const l4Block=t=>{const x=L4[t],q=LDR[t];
   return `<div>${top}${bot}</div>`;};
 
 /* ----- Live game box (replaces the last-4 section while a game is live or suspended) ----- */
-const LB={},lbP={};
+const LB={},lbP={},LBC={};
+/* Compare two box-score snapshots; every changed number gets a one-shot blink: green if it went up, red if it went down. */
+function boxDiff(g,o,n){
+  const ch={_t:Date.now()},val=s=>String(s).split(/[^0-9.]+/).filter(Boolean).map(Number);
+  const cmp=(a,b)=>{const x=val(a),y=val(b);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(y[i]||0)-(x[i]||0);if(d)return d>0?"up":"dn";}return null;};
+  for(const t in n){const a=o[t],b=n[t];if(!a)continue;
+    const c=cmp(a.yds,b.yds);if(c)ch[t+"|yds"]=c;
+    for(const sec of ["p","r","c"])for(const row of b[sec]||[]){const old=(a[sec]||[]).find(r=>r[0]===row[0]);if(!old){ch[t+"|"+sec+"|"+row[0]+"|name"]="up";continue;}
+      for(let i=1;i<row.length;i++){const d=cmp(old[i],row[i]);if(d)ch[t+"|"+sec+"|"+row[0]+"|"+i]=d;}}}
+  return Object.keys(ch).length>1?ch:null;
+}
 const liveSec=g=>mode==="live"&&(isLive(g)||isSusp(g));
 async function loadBox(g){
   const r=await fetch("https://site.api.espn.com/apis/site/v2/sports/football/nfl/summary?event="+g.id);if(!r.ok)throw new Error("summary "+r.status);
@@ -913,20 +926,21 @@ async function loadBox(g){
 function ensureBox(g,force){
   if(!liveSec(g)||lbP[g.id]||(!force&&g._lbT&&Date.now()-g._lbT<8000))return;
   g._lbT=Date.now();
-  lbP[g.id]=loadBox(g).then(x=>{LB[g.id]=x;lbP[g.id]=null;render();}).catch(()=>{lbP[g.id]=null;});
+  lbP[g.id]=loadBox(g).then(x=>{const o=LB[g.id];LB[g.id]=x;lbP[g.id]=null;if(o){const c=boxDiff(g,o,x);if(c)LBC[g.id]=c;}render();}).catch(()=>{lbP[g.id]=null;});
 }
 setInterval(()=>{for(const id of L4OPEN){const g=games.find(x=>String(x.id)===id);if(g&&liveSec(g))ensureBox(g,true);}},10000);
 const lbBlock=(g,t)=>{const x=(LB[g.id]||{})[t];
+  const C=LBC[g.id],bl=k=>C&&Date.now()-C._t<1000&&C[k]?" "+C[k]:"";
   const row=(c,l,rt)=>`<span class="tl ${c}">${l}</span><span class="sp ${c}">|</span><span class="tr ${c}">${rt}</span>`;
   const f=n=>n==null||n===""?"—":String(n);
-  const cells=a=>a.map((z,i)=>(i?`<span class="b">|</span>`:"")+`<span class="v">${z}</span>`).join("");
-  const pl=(n,vals)=>`<div class="pl"><span class="pn">${esc(n)}</span>${cells(vals)}</div>`;
+  const cells=(a,kb)=>a.map((z,i)=>(i?`<span class="b">|</span>`:"")+`<span class="v${kb?bl(kb+(i+1)):""}">${z}</span>`).join("");
+  const pl=(n,vals,sec)=>`<div class="pl"><span class="pn${bl(t+"|"+sec+"|"+n+"|name")}">${esc(n)}</span>${cells(vals,t+"|"+sec+"|"+n+"|")}</div>`;
   const lc=(tt,labs)=>`<div class="lc"><span class="t">${tt}</span>${cells(labs)}</div>`;
   const none=`<div class="pl"><span class="pn" style="color:var(--mute);font-weight:400">—</span></div>`;
-  const top=`<div class="tg">${row("k",`<b class="tmn">${esc(t)}</b> · yards`,"time of poss.")}${row("yd",`<b>${x?f(x.yds):"…"}</b>`,`<b>${x?f(x.top):"…"}</b>`)}</div>`;
-  const bot=x?`<div class="ld">${lc("Passing",["yds","c/a","TD"])}${x.p.length?x.p.map(a=>pl(a[0],[f(a[1]),f(a[2]),f(a[3])])).join(""):none}
-   ${lc("Rushing",["yds","att","TD"])}${x.r.length?x.r.map(a=>pl(a[0],[f(a[1]),f(a[2]),f(a[3])])).join(""):none}
-   ${lc("Receiving",["yds","tgt","rec","TD"])}${x.c.length?x.c.map(a=>pl(a[0],[f(a[1]),f(a[2]),f(a[3]),f(a[4])])).join(""):none}</div>`:`<div class="ld"><div class="lc"><span class="t">Loading game stats…</span></div></div>`;
+  const top=`<div class="tg">${row("k",`<b class="tmn">${esc(t)}</b> · yards`,"time of poss.")}${row("yd",`<b class="${bl(t+"|yds").trim()}">${x?f(x.yds):"…"}</b>`,`<b>${x?f(x.top):"…"}</b>`)}</div>`;
+  const bot=x?`<div class="ld">${lc("Passing",["yds","c/a","TD"])}${x.p.length?x.p.map(a=>pl(a[0],[f(a[1]),f(a[2]),f(a[3])],"p")).join(""):none}
+   ${lc("Rushing",["yds","att","TD"])}${x.r.length?x.r.map(a=>pl(a[0],[f(a[1]),f(a[2]),f(a[3])],"r")).join(""):none}
+   ${lc("Receiving",["yds","tgt","rec","TD"])}${x.c.length?x.c.map(a=>pl(a[0],[f(a[1]),f(a[2]),f(a[3]),f(a[4])],"c")).join(""):none}</div>`:`<div class="ld"><div class="lc"><span class="t">Loading game stats…</span></div></div>`;
   return `<div>${top}${bot}</div>`;};
 
 const l4Section=g=>{const lv=liveSec(g);
