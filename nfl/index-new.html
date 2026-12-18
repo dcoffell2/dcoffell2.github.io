@@ -163,7 +163,7 @@ h2{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 .fnote{font-size:12px;color:var(--mute);margin-top:5px}
 .hrow{display:flex;justify-content:space-between;align-items:flex-start;gap:24px}.hl{min-width:0}
-#sidecards{display:flex;flex-wrap:nowrap;justify-content:flex-end;align-items:flex-start;gap:12px;flex:0 1 auto;min-width:0}#elimcard.nofit{display:none}#clinchcard[hidden],#elimcard[hidden],#wxcard[hidden]{display:none}#clinchcard,#elimcard,#wxcard{flex:0 1 auto;min-width:240px;max-width:560px;background:var(--card);border:1px solid var(--line);border-left:4px solid #f2b705;border-radius:10px;padding:8px 14px;font-size:calc(16.4px*var(--sc,1))}#elimcard{border-left-color:#d32f2f}#wxcard{border-left-color:var(--line)}#wxcard.wr{border-left-color:#067a31}#wxcard.wm{border-left-color:#f7a8c4}#wxcard.ws{border-left-color:#fff;box-shadow:-1px 0 0 var(--line)}.hrow.stack #sidecards{flex-wrap:wrap}.hrow.stack{flex-direction:column;align-items:stretch}.hrow.stack #sidecards{justify-content:flex-start}#clinchcard h2,#elimcard h2,#wxcard h2{margin:0 0 4px;font-size:calc(15.2px*var(--sc,1));letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}#clinchcard .cl,#elimcard .cl,#wxcard .cl{margin:3px 0}#clinchcard b,#elimcard b,#wxcard b{font-weight:700}#clinchcard .none,#elimcard .none,#wxcard .none{color:var(--mute)}
+#sidecards{display:flex;flex-wrap:nowrap;justify-content:flex-end;align-items:flex-start;gap:12px;flex:0 1 auto;min-width:0}#elimcard.nofit{display:none}#clinchcard .cl.gold,#clinchcard .cl.gold b{color:#f2b705}#clinchcard .cl.gold{font-weight:600}#clinchcard[hidden],#elimcard[hidden],#wxcard[hidden]{display:none}#clinchcard,#elimcard,#wxcard{flex:0 1 auto;min-width:240px;max-width:560px;background:var(--card);border:1px solid var(--line);border-left:4px solid #f2b705;border-radius:10px;padding:8px 14px;font-size:calc(16.4px*var(--sc,1))}#elimcard{border-left-color:#d32f2f}#wxcard{border-left-color:var(--line)}#wxcard.wr{border-left-color:#067a31}#wxcard.wm{border-left-color:#f7a8c4}#wxcard.ws{border-left-color:#fff;box-shadow:-1px 0 0 var(--line)}.hrow.stack #sidecards{flex-wrap:wrap}.hrow.stack{flex-direction:column;align-items:stretch}.hrow.stack #sidecards{justify-content:flex-start}#clinchcard h2,#elimcard h2,#wxcard h2{margin:0 0 4px;font-size:calc(15.2px*var(--sc,1));letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}#clinchcard .cl,#elimcard .cl,#wxcard .cl{margin:3px 0}#clinchcard b,#elimcard b,#wxcard b{font-weight:700}#clinchcard .none,#elimcard .none,#wxcard .none{color:var(--mute)}
 .legend{font-size:12px;color:var(--mute);margin-top:8px}.legend.foot{margin:18px 0 0;padding:0 16px 28px}
 .note{grid-column:1/-1;font-size:12px;color:var(--mute)}
 .sprbig{color:#ff1a1a;font-weight:700}
@@ -1073,9 +1073,16 @@ function renderClinchCard(){
   const el=$("clinchcard");if(!el)return;
   const off=curWeek<14||curWeek!==nowWeek;el.hidden=off;if(off){el.innerHTML="";return;}
   const lines=[],wo=weekOutcomes();
-  for(const t of new Set([...wo.div,...wo.top])){const w=[];if(wo.div.includes(t))w.push(STD[t].div);if(wo.top.includes(t))w.push("the "+STD[t].div.slice(0,3)+" #1 seed");lines.push(`<div class="cl"><b>${esc(t)}</b> clinched ${w.map(esc).join(" and ")}</div>`);}
+  /* A clinch is stated in gold, in place of the game's "can clinch" line once that game is final. */
+  const gold=(t,d,tp)=>{const w=[];if(d)w.push(STD[t].div);if(tp)w.push("the "+STD[t].div.slice(0,3)+" #1 seed");return `<div class="cl gold"><b>${esc(t)}</b> clinched ${w.map(esc).join(" and ")}</div>`;};
+  const shown=new Set(),byGame=new Map();
+  if(curWeek>=14)for(const g of games){if(!isPlayed(g))continue;const go=gameOutcome(g),L=[];
+    for(const t of [g.away,g.home])if(STD[t]&&(go.div.includes(t)||go.top.includes(t))){L.push(gold(t,go.div.includes(t),go.top.includes(t)));shown.add(t);}
+    if(L.length)byGame.set(g,L);}
+  /* Clinches caused by another game (not this one's result) still get a gold line at the top. */
+  for(const t of new Set([...wo.div,...wo.top]))if(!shown.has(t)&&STD[t])lines.push(gold(t,wo.div.includes(t),wo.top.includes(t)));
   if(curWeek>=14)for(const g of [...games].sort((a,b)=>new Date(a.kickoff)-new Date(b.kickoff))){
-    if(isPlayed(g))continue;
+    if(isPlayed(g)){if(byGame.has(g))lines.push(...byGame.get(g));continue;}
     const parts=[];
     for(const [t,o] of [[g.away,g.home],[g.home,g.away]]){
       const what=[];
