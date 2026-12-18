@@ -155,6 +155,7 @@ h2{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute
 .fchips{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
 .fc{position:relative;font-size:13px;padding:6px 6px;border-radius:10px;font-weight:600;text-align:center;line-height:1.2}
 .fc b{display:block;font-weight:700;font-size:14px}
+.fc{display:flex;flex-direction:column}.fc>.wy{display:block;margin:auto 0}
 .fc .why{display:block;font-size:11px;font-weight:500;margin-top:2px;opacity:.95}
 .fc.red{background:#c62828;color:#fff}.fc.grn{background:#067a31;color:#fff}
 .fc.yel{background:#f2b705;color:#2b2200}.fc.neu{background:var(--chip);color:var(--mute)}
@@ -642,7 +643,7 @@ function computeFlags(g,roof){
   if(w.wind>=C.windBad)wp.push(`Wind >${C.windBad}`);else if(w.wind>=C.windCaution)wp.push(`Wind >${C.windCaution}`);
   /* Gusts are listed only when they add information: skip them when they land on the same threshold as the sustained wind. */
   const wT=w.wind>=C.windBad?C.windBad:w.wind>=C.windCaution?C.windCaution:0, gT=w.gust>=C.gustBad?C.gustBad:w.gust>=C.gustCaution?C.gustCaution:0;
-  if(gT&&gT!==wT)wp.push(`${wp.length?"gusts":"Gusts"} >${gT}`);
+  if(gT&&!wp.length)wp.push(`Gusts >${gT}`);   /* wind outranks gusts: gusts show only when sustained wind has no flag */
   const wpCap=wp.map(x=>x[0].toUpperCase()+x.slice(1));
   if(windLvl){why.push(wp.join(", "));sh.push(...wpCap);}
   if(precip){why.push(w.type);sh.push(w.type);}
@@ -662,7 +663,7 @@ function computeFlags(g,roof){
 }
 function flagsHtml(f){
   if(!f) return "";
-  return `<div class="fchips">${f.items.map(i=>`<span class="fc ${i.lvl}" title="${esc(i.pos+": "+WORD[i.lvl]+" — "+i.why)}"><b>${i.pos}</b>${(i.shorts||[]).map(t=>`<span class="why">${esc(t)}</span>`).join("")}<span class="sr"> ${WORD[i.lvl]}</span></span>`).join("")}</div>`;
+  return `<div class="fchips">${f.items.map(i=>`<span class="fc ${i.lvl}" title="${esc(i.pos+": "+WORD[i.lvl]+" — "+i.why)}"><b>${i.pos}</b><span class="wy">${(i.shorts||[]).map(t=>`<span class="why">${esc(t)}</span>`).join("")}</span><span class="sr"> ${WORD[i.lvl]}</span></span>`).join("")}</div>`;
 }
 
 /* ---------- Render ---------- */
@@ -895,7 +896,7 @@ function boxDiff(g,o,n){
   for(const t in n){const a=o[t],b=n[t];if(!a)continue;
     const c=cmp(a.yds,b.yds);if(c)ch[t+"|yds"]=c;
     for(const sec of ["p","r","c"])for(const row of b[sec]||[]){const old=(a[sec]||[]).find(r=>r[0]===row[0]);if(!old){ch[t+"|"+sec+"|"+row[0]+"|name"]="up";continue;}
-      for(let i=1;i<row.length;i++){const d=cmp(old[i],row[i]);if(d)ch[t+"|"+sec+"|"+row[0]+"|"+i]=d;}}}
+      for(let i=1;i<row.length;i++){const d=(sec==="p"&&i===2)?cmp(String(old[i]).split("/")[0],String(row[i]).split("/")[0]):cmp(old[i],row[i]);if(d)ch[t+"|"+sec+"|"+row[0]+"|"+i]=d;}}}
   return Object.keys(ch).length>1?ch:null;
 }
 const liveSec=g=>mode==="live"&&(isLive(g)||isSusp(g));
