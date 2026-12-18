@@ -25,6 +25,7 @@ button.on{background:var(--accent);color:#fff;border-color:var(--accent)}
 .status b{color:var(--ink)}
 .banner{background:var(--warnbg);color:var(--warn);border-radius:8px;padding:8px 12px;font-size:13px;margin-top:10px}
 main{max-width:none;margin:0 auto;padding:0 16px 40px}
+header.stk{position:sticky;top:0;z-index:60;background:var(--bg);padding-top:10px;padding-bottom:10px;border-bottom:1px solid var(--line);box-shadow:0 8px 14px -10px rgba(0,0,0,.7)}
 h2{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute);margin:22px 0 8px}
 </style>
 <header>
@@ -179,6 +180,17 @@ html.m #elimcard.nofit{display:block}html.m #elimcard[hidden]{display:none}
 html.m .bar{flex-wrap:nowrap;gap:8px}html.m .weeks{flex-wrap:nowrap;overflow-x:auto;min-width:0;flex:1 1 auto;padding:2px 2px 6px;-webkit-overflow-scrolling:touch}
 html.m .weeks button{flex:0 0 auto;min-width:40px;padding:7px 9px}
 html.m .legend.foot{padding:0 10px 24px}
+/* Mobile: only the week selector stays pinned; header wrappers dissolve so the bar can stick for the whole page. */
+html.m header,html.m .hrow,html.m .hl{display:contents}
+html.m h1{margin:0;padding:12px 10px 0}html.m .status{padding:0 10px}
+html.m .bar{position:sticky;top:0;z-index:60;background:var(--bg);margin:0;padding:8px 10px 2px;border-bottom:1px solid var(--line)}
+html.m #sidecards{box-sizing:border-box;padding:12px 10px 0}
+html.m .banner{margin:10px 10px 0}
+#cardsBtn,#cardsPop{display:none}
+html.m #cardsBtn.show{display:block;flex:0 0 auto;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;padding:7px 10px;border-radius:8px;cursor:pointer}
+html.m #cardsBtn[aria-expanded=true]{background:#1f5fd6;color:#fff;border-color:#1f5fd6}
+html.m #cardsPop.open{display:flex;flex-direction:column;gap:8px;position:fixed;left:0;right:0;top:var(--bt,56px);max-height:calc(100vh - var(--bt,56px) - 10px);overflow:auto;z-index:55;background:var(--bg);padding:10px;box-sizing:border-box;border-bottom:1px solid var(--line);box-shadow:0 14px 24px -8px rgba(0,0,0,.7)}
+html.m #cardsPop>aside{min-width:0;max-width:none;width:100%;box-sizing:border-box;font-size:14.5px;padding:7px 12px}
 html.m .banner{font-size:12px;padding:7px 10px}
 .viewsw{display:block;margin-top:10px}.viewsw a{color:var(--accent);text-decoration:underline;cursor:pointer}
 .tnw{position:relative;display:inline-block}.tnw .fb{position:absolute;left:50%;top:-14px;transform:translateX(-50%)}
@@ -803,8 +815,37 @@ function eqChips(){
   const rows={};all.forEach(e=>{const g=e.closest(".g");if(!g||!e.offsetParent)return;const k=Math.round(g.getBoundingClientRect().top);(rows[k]=rows[k]||[]).push(e);});
   for(const k in rows){const m=Math.max(...rows[k].map(e=>e.offsetHeight));rows[k].forEach(e=>{e.style.minHeight=m+"px";});}
 }
-{const _render=render;render=function(){_render.apply(this,arguments);try{eqChips();}catch(e){}};}
-addEventListener("resize",()=>{try{eqChips();}catch(e){}});
+/* Desktop: pin the whole info bar while the cards scroll, but only when it takes up no more than 40% of the window. */
+function stickyFit(){const hd=document.querySelector("header");if(!hd)return;hd.classList.remove("stk");if(document.documentElement.classList.contains("m"))return;hd.classList.add("stk");const sp=hd.offsetHeight;hd.classList.remove("stk");if(hd.offsetHeight<=innerHeight*0.4)hd.classList.add("stk");}
+{const _render=render;render=function(){_render.apply(this,arguments);try{eqChips();stickyFit();}catch(e){}};}
+addEventListener("resize",()=>{try{eqChips();stickyFit();}catch(e){}});
+/* Mobile: once the clinch/elimination/precip cards have scrolled away, a button in the pinned bar drops them back down as a panel. */
+(function(){
+  const bar=document.querySelector(".bar"),sc=document.getElementById("sidecards");if(!bar||!sc)return;
+  const btn=document.createElement("button");btn.id="cardsBtn";btn.type="button";btn.setAttribute("aria-expanded","false");btn.textContent="Alerts ▾";bar.appendChild(btn);
+  const pop=document.createElement("div");pop.id="cardsPop";document.body.appendChild(pop);
+  const isM=()=>document.documentElement.classList.contains("m");
+  const close=()=>{pop.classList.remove("open");btn.setAttribute("aria-expanded","false");btn.textContent="Alerts ▾";};
+  const upd=()=>{
+    if(!isM()){btn.classList.remove("show");close();return;}
+    const vis=[...sc.children].some(c=>!c.hidden&&getComputedStyle(c).display!=="none");
+    const gone=sc.getBoundingClientRect().bottom<bar.getBoundingClientRect().bottom+8;
+    const open=pop.classList.contains("open");
+    btn.classList.toggle("show",vis&&(gone||open));
+    if(open&&!gone&&false)close();
+  };
+  btn.addEventListener("click",()=>{
+    if(pop.classList.contains("open")){close();return;}
+    pop.innerHTML="";[...sc.children].forEach(c=>{if(!c.hidden&&getComputedStyle(c).display!=="none")pop.appendChild(c.cloneNode(true));});
+    document.documentElement.style.setProperty("--bt",Math.round(bar.getBoundingClientRect().bottom)+"px");
+    pop.classList.add("open");btn.setAttribute("aria-expanded","true");btn.textContent="Alerts ▴";
+  });
+  document.addEventListener("click",e=>{if(pop.classList.contains("open")&&!pop.contains(e.target)&&e.target!==btn)close();});
+  addEventListener("scroll",()=>{upd();},{passive:true});addEventListener("resize",upd);
+  document.addEventListener("click",e=>{if(e.target.closest&&e.target.closest("#weeks"))close();},true);
+  setInterval(upd,1000);upd();
+})();
+
 /* ===== Last 4 games + team leaders (expandable section of each stat block; live data only) ===== */
 const L4={},LDR={},GY={},L4OPEN=new Set();let l4P=null;const ldP={};
 const seasonYr=()=>{const d=new Date();return d.getMonth()<=2?d.getFullYear()-1:d.getFullYear();};
