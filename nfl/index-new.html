@@ -108,7 +108,7 @@ h2{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute
 .l4 .ld{border-top:1px solid var(--line);margin-top:6px;padding-top:2px}
 .l4 .ld:first-child{border-top:0;margin-top:0;padding-top:0}
 .l4 .lc{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);margin:6px 0 1px}.l4 .lc .v,.l4 .lc .b{font-weight:400;letter-spacing:0;text-transform:none;font-size:10.5px}.l4 .lc .t{grid-column:1}
-.l4 .pl,.l4 .lc{display:grid;grid-template-columns:minmax(0,1fr) 32px 8px 24px 8px 24px 8px 18px;align-items:baseline;white-space:nowrap}.l4 .pl{font-size:11.5px;line-height:1.45}.l4 .pl .pn,.l4 .lc .t{text-align:left}.l4 .pl .pn{overflow:hidden;text-overflow:ellipsis;padding-right:4px}.l4 .pl .v{text-align:right}.l4 .pl .b,.l4 .lc .b{text-align:center;color:var(--mute);font-weight:400}.l4 .lc .v{text-align:right}
+.l4 .pl,.l4 .lc{display:grid;grid-template-columns:minmax(0,1fr) 30px 7px 32px 7px 22px 7px 16px;align-items:baseline;white-space:nowrap}.l4 .pl{font-size:11.5px;line-height:1.45}.l4 .pl .pn,.l4 .lc .t{text-align:left}.l4 .pl .pn{overflow:hidden;text-overflow:ellipsis;padding-right:4px}.l4 .pl .v{text-align:right}.l4 .pl .b,.l4 .lc .b{text-align:center;color:var(--mute);font-weight:400}.l4 .lc .v{text-align:right}
 .l4 .pl .pn{color:#fff;font-weight:700}
 .l4 .pl .ps{color:var(--ink);font-weight:700}.l4 .pl .ps u{text-decoration:none;color:var(--mute);font-weight:400;margin:0 3px}
 .ts .tg{display:grid;grid-template-columns:1fr auto 1fr;align-items:baseline}.ts .tl,.ts .tr,.ts .sp{white-space:nowrap}.ts .tl{text-align:right}.ts .tr{text-align:left}.ts .sp{margin:0 5px;color:var(--mute);font-weight:400;text-transform:none}.ts .rk.top{background:#067a31}.ts .rk.bot{background:#d32f2f}
@@ -882,9 +882,57 @@ const l4Block=t=>{const x=L4[t],q=LDR[t];
    ${lc("Rushing",["yds","att","TD"])}${q.r.map(a=>pl(a[0],[f(a[1]),f(a[2]),f(a[3])])).join("")}
    ${lc("Receiving",["yds","tgt","rec","TD"])}${q.c.map(a=>pl(a[0],[f(a[1]),f(a[2]),f(a[3]),f(a[4])])).join("")}</div>`:`<div class="ld"><div class="lc"><span class="t">Loading leaders…</span></div></div>`;
   return `<div>${top}${bot}</div>`;};
-const l4Section=g=>`<details class="l4" data-id="${esc(g.id)}"${L4OPEN.has(g.id)?" open":""}><summary><span class="car">▸</span>Last 4 games &amp; team leaders</summary>${mode==="live"?`<div class="lw">${l4Block(g.away)}${l4Block(g.home)}</div>`:`<div class="lh">Available with live data</div>`}</details>`;
+
+/* ----- Live game box (replaces the last-4 section while a game is live or suspended) ----- */
+const LB={},lbP={};
+const liveSec=g=>mode==="live"&&(isLive(g)||isSusp(g));
+async function loadBox(g){
+  const r=await fetch("https://site.api.espn.com/apis/site/v2/sports/football/nfl/summary?event="+g.id);if(!r.ok)throw new Error("summary "+r.status);
+  const j=await r.json(),out={};
+  const num=s=>{const v=parseInt(String(s).replace(/,/g,""),10);return isNaN(v)?0:v;};
+  for(const tt of j.boxscore?.teams||[]){
+    const ab=ABBR[tt.team?.abbreviation]||tt.team?.abbreviation,st=n=>(tt.statistics||[]).find(s=>s.name===n);
+    out[ab]={yds:st("totalYards")?.displayValue??null,top:st("possessionTime")?.displayValue??null,p:[],r:[],c:[]};
+  }
+  for(const tp of j.boxscore?.players||[]){
+    const ab=ABBR[tp.team?.abbreviation]||tp.team?.abbreviation;out[ab]=out[ab]||{yds:null,top:null,p:[],r:[],c:[]};const o=out[ab];
+    let py=0,ry=0;
+    for(const cat of tp.statistics||[]){
+      const key={passing:["p",1],rushing:["r",2],receiving:["c",3]}[cat.name];if(!key)continue;
+      const L=(cat.labels||[]).map(x=>String(x).toUpperCase()),ix=n=>L.indexOf(n);
+      const rows=(cat.athletes||[]).map(a=>({n:initSur(a.athlete),s:a.stats||[]})).filter(a=>a.s.length);
+      for(const a of rows){const y=num(a.s[ix("YDS")]);if(cat.name==="passing")py+=y;if(cat.name==="rushing")ry+=y;}
+      rows.sort((a,b)=>num(b.s[ix("YDS")])-num(a.s[ix("YDS")]));
+      o[key[0]]=rows.slice(0,key[1]).map(a=>{const g=n=>a.s[ix(n)];
+        return key[0]==="p"?[a.n,g("YDS"),g("C/ATT"),g("TD")]:key[0]==="r"?[a.n,g("YDS"),g("CAR"),g("TD")]:[a.n,g("YDS"),g("TGTS")??g("TGT"),g("REC"),g("TD")];});
+    }
+    if(o.yds==null)o.yds=String(py+ry);
+  }
+  return out;
+}
+function ensureBox(g,force){
+  if(!liveSec(g)||lbP[g.id]||(!force&&g._lbT&&Date.now()-g._lbT<8000))return;
+  g._lbT=Date.now();
+  lbP[g.id]=loadBox(g).then(x=>{LB[g.id]=x;lbP[g.id]=null;render();}).catch(()=>{lbP[g.id]=null;});
+}
+setInterval(()=>{for(const id of L4OPEN){const g=games.find(x=>String(x.id)===id);if(g&&liveSec(g))ensureBox(g,true);}},10000);
+const lbBlock=(g,t)=>{const x=(LB[g.id]||{})[t];
+  const row=(c,l,rt)=>`<span class="tl ${c}">${l}</span><span class="sp ${c}">|</span><span class="tr ${c}">${rt}</span>`;
+  const f=n=>n==null||n===""?"—":String(n);
+  const cells=a=>a.map((z,i)=>(i?`<span class="b">|</span>`:"")+`<span class="v">${z}</span>`).join("");
+  const pl=(n,vals)=>`<div class="pl"><span class="pn">${esc(n)}</span>${cells(vals)}</div>`;
+  const lc=(tt,labs)=>`<div class="lc"><span class="t">${tt}</span>${cells(labs)}</div>`;
+  const none=`<div class="pl"><span class="pn" style="color:var(--mute);font-weight:400">—</span></div>`;
+  const top=`<div class="tg">${row("k",`<b class="tmn">${esc(t)}</b> · yards`,"time of poss.")}${row("yd",`<b>${x?f(x.yds):"…"}</b>`,`<b>${x?f(x.top):"…"}</b>`)}</div>`;
+  const bot=x?`<div class="ld">${lc("Passing",["yds","c/a","TD"])}${x.p.length?x.p.map(a=>pl(a[0],[f(a[1]),f(a[2]),f(a[3])])).join(""):none}
+   ${lc("Rushing",["yds","att","TD"])}${x.r.length?x.r.map(a=>pl(a[0],[f(a[1]),f(a[2]),f(a[3])])).join(""):none}
+   ${lc("Receiving",["yds","tgt","rec","TD"])}${x.c.length?x.c.map(a=>pl(a[0],[f(a[1]),f(a[2]),f(a[3]),f(a[4])])).join(""):none}</div>`:`<div class="ld"><div class="lc"><span class="t">Loading game stats…</span></div></div>`;
+  return `<div>${top}${bot}</div>`;};
+
+const l4Section=g=>{const lv=liveSec(g);
+  return `<details class="l4" data-id="${esc(g.id)}"${L4OPEN.has(g.id)?" open":""}><summary><span class="car">▸</span>${lv?"Live game stats &amp; leaders":"Last 4 games &amp; team leaders"}</summary>${mode==="live"?`<div class="lw">${lv?lbBlock(g,g.away)+lbBlock(g,g.home):l4Block(g.away)+l4Block(g.home)}</div>`:`<div class="lh">Available with live data</div>`}</details>`;};
 document.addEventListener("toggle",e=>{const d=e.target;if(!d.classList||!d.classList.contains("l4"))return;const id=d.dataset.id;
-  if(d.open){L4OPEN.add(id);const g=games.find(x=>String(x.id)===id);if(g&&mode==="live")startL4(g);}else L4OPEN.delete(id);},true);
+  if(d.open){L4OPEN.add(id);const g=games.find(x=>String(x.id)===id);if(g&&mode==="live"){if(liveSec(g))ensureBox(g);else startL4(g);}}else L4OPEN.delete(id);},true);
 
 const FB='<svg class="fb" viewBox="0 0 24 14" width="20" height="12" role="img" aria-label="Has possession"><ellipse cx="12" cy="7" rx="11" ry="6.2" fill="#8a4b1f"/><path d="M7 7h10M10 4.8v4.4M12 4.4v5.2M14 4.8v4.4" stroke="#fff" stroke-width="1" stroke-linecap="round"/></svg>';
 function liveCells(g){
