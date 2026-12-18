@@ -12,6 +12,7 @@
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 .w .lt.tmw{color:#ff3b30;font-weight:800}
+.tbd{display:inline-block;font-size:11px;font-weight:700;line-height:14px;padding:1px 7px;margin-left:4px;border-radius:99px;background:#222a4d;color:#aab6f5;white-space:nowrap;vertical-align:1px}
 </style>
 </head>
 <body>
@@ -520,7 +521,7 @@ async function loadSchedule(week){
     const rc=x=>(x.records||[]).find(r=>r.type==="total"||r.name==="overall")?.summary||(x.records||[])[0]?.summary||"";
     return {id:e.id,kickoff:e.date,home:fix(h.team.abbreviation),away:fix(a.team.abbreviation),
       net:c.broadcasts?.[0]?.names?.[0]||"",espnWx:e.weather?.displayValue||"",
-      ar:rc(a),hr:rc(h),aml:ml("away"),hml:ml("home"),ou:preOU(od,e.status?.type?.state),spr:preSpr(od,e.status?.type?.state,fix(h.team.abbreviation),fix(a.team.abbreviation)),espnIndoor:!!c.venue?.indoor,roofClosed:/roof\s*closed|closed\s*roof|\bclosed\b|\bdome\b|\bindoors?\b/i.test(e.weather?.displayValue||""),done:e.status?.type?.completed,state:e.status?.type?.state,susp:suspOf(e),live:liveOf(e,c,h,a,fix),score:(h.score!=null&&a.score!=null)?{h:+h.score,a:+a.score}:null,venueName:c.venue?.fullName,wx:null};
+      ar:rc(a),hr:rc(h),aml:ml("away"),hml:ml("home"),ou:preOU(od,e.status?.type?.state),spr:preSpr(od,e.status?.type?.state,fix(h.team.abbreviation),fix(a.team.abbreviation)),espnIndoor:!!c.venue?.indoor,roofClosed:/roof\s*closed|closed\s*roof|\bclosed\b|\bdome\b|\bindoors?\b/i.test(e.weather?.displayValue||""),roofOpen:/roof\s*open|open\s*roof|\bretractable roof open\b/i.test(e.weather?.displayValue||""),done:e.status?.type?.completed,state:e.status?.type?.state,susp:suspOf(e),live:liveOf(e,c,h,a,fix),score:(h.score!=null&&a.score!=null)?{h:+h.score,a:+a.score}:null,venueName:c.venue?.fullName,wx:null};
   })};
 }
 const PT_NONE="None";
@@ -1065,6 +1066,8 @@ function renderElimCard(){
   }
   el.innerHTML=`<h2>Potential Eliminations</h2>`+(lines.length?lines.join(""):`<div class="cl none">No elimination scenarios this week</div>`);
 }
+/* Retractable-roof stadium whose roof status has not been announced yet */
+const roofTBD=g=>{const v=V[g.home];return !!v&&v.roof==="ret"&&!g.roofClosed&&!g.roofOpen&&!isPlayed(g)&&!isLive(g)&&!isSusp(g);};
 /* Games where precipitation is heavily favoured: 70%+ chance in the forecast, not played yet, not indoors. */
 const HEAVY_PRECIP=70;
 function renderWxCard(){
@@ -1076,7 +1079,7 @@ function renderWxCard(){
     if(v.roof==="dome"||((v.roof==="ret"||v.roof==="can")&&g.roofClosed))continue;
     const pop=Math.round(g.wx.pop);if(pop<HEAVY_PRECIP)continue;
     const t=ptypeOf(g),k=/snow/i.test(t)&&!/mix/i.test(t)?"ws":/mix|freezing/i.test(t)?"wm":"wr";if(rankK[k]>rankK[kind])kind=k;
-    lines.push(`<div class="cl">${esc(g.away)} @ ${esc(g.home)}: <b>${fmtPop(pop)}</b> ${t===PT_NONE?"precipitation":esc(t.toLowerCase())}</div>`);
+    lines.push(`<div class="cl">${esc(g.away)} @ ${esc(g.home)}: <b>${fmtPop(pop)}</b> ${t===PT_NONE?"precipitation":esc(t.toLowerCase())}${roofTBD(g)?` <span class="tbd">Roof TBD</span>`:""}</div>`);
   }
   el.className=kind;
   el.innerHTML=`<h2>Precip Likely</h2>`+(lines.length?lines.join(""):`<div class="cl none">None Expected</div>`);
@@ -1120,7 +1123,7 @@ function render(){
     const flags=computeFlags(g,rf), fv=favFlags(g.aml,g.hml);
     out+=`<article class="g${isPlayed(g)?" is-played":isSusp(g)?" is-susp":isLive(g)?" is-live":isPregame(g)?" is-pre":isFuture(g)?" is-fut":""}">
       <div class="m"><div class="mt">${tm(g.away,g.ar,g.aml,fv[0],resOf(g,"a"))}<span class="at">@</span>${tm(g.home,g.hr,g.hml,fv[1],resOf(g,"h"))}</div><small>${(!isPlayed(g)&&!isLive(g))?(d.getDay()===0?esc(fmtShort(d)):`<span class="offday">${esc(fmtShort(d))}</span>`)+" · ":""}${esc(fmtTime(d))}</small>${g.net?`<small>${esc(g.net)}</small>`:""}${ouLine(g)}</div>
-      <div class="st"><div class="v">${esc(v.n)}</div><span class="roof ${R.cls}">${R.label}</span>${(()=>{if(isPlayed(g)||rf==="dome")return"";const t=ptypeOf(g);return t===PT_NONE?"":pBadge(t,rf,g.wx?.pop==null?null:Math.round(g.wx.pop)).replace("class=\"pb","class=\"pb ptb");})()}${(()=>{const c=curWeek>=14&&curWeek===nowWeek&&!isPlayed(g)?[g.away,g.home].filter(t=>couldClinchTop(t,t===g.away?g.home:g.away)):[];return c.length?`<span class="clinchg">Pot. #1 Clinch: ${esc(c.join(", "))}</span>`:"";})()}${(()=>{const c=curWeek>=14&&curWeek===nowWeek&&!isPlayed(g)?[g.away,g.home].filter(t=>couldClinchDivision(t,t===g.away?g.home:g.away)):[];return c.length?`<span class="clinchg">Pot. Clinch: ${esc(c.join(", "))}</span>`:"";})()}${(()=>{const e=curWeek>=14&&curWeek===nowWeek&&!isPlayed(g)?[g.away,g.home].filter(t=>wouldBeEliminated(t,t===g.away?g.home:g.away)):[];return e.length?`<span class="elimg">Elim Game: ${esc(e.join(", "))}</span>`:"";})()}${(()=>{if(!isPlayed(g))return"";const o=gameOutcome(g);return o.top.map(t=>`<span class="clinchg done">Clinched ${esc(STD[t].div.slice(0,3))} #1 Seed: ${esc(t)}</span>`).join("")+o.div.map(t=>`<span class="clinchg done">Clinched ${esc(STD[t].div)}: ${esc(t)}</span>`).join("")+(o.elim.length?`<span class="elimg done">Eliminated: ${esc(o.elim.join(", "))}</span>`:"");})()}${DIV_OF[g.home]&&DIV_OF[g.home]===DIV_OF[g.away]?'<span class="riv">Division Rivals</span>':""}</div>
+      <div class="st"><div class="v">${esc(v.n)}</div><span class="roof ${R.cls}">${R.label}${roofTBD(g)?" · Roof TBD":""}</span>${(()=>{if(isPlayed(g)||rf==="dome")return"";const t=ptypeOf(g);return t===PT_NONE?"":pBadge(t,rf,g.wx?.pop==null?null:Math.round(g.wx.pop)).replace("class=\"pb","class=\"pb ptb");})()}${(()=>{const c=curWeek>=14&&curWeek===nowWeek&&!isPlayed(g)?[g.away,g.home].filter(t=>couldClinchTop(t,t===g.away?g.home:g.away)):[];return c.length?`<span class="clinchg">Pot. #1 Clinch: ${esc(c.join(", "))}</span>`:"";})()}${(()=>{const c=curWeek>=14&&curWeek===nowWeek&&!isPlayed(g)?[g.away,g.home].filter(t=>couldClinchDivision(t,t===g.away?g.home:g.away)):[];return c.length?`<span class="clinchg">Pot. Clinch: ${esc(c.join(", "))}</span>`:"";})()}${(()=>{const e=curWeek>=14&&curWeek===nowWeek&&!isPlayed(g)?[g.away,g.home].filter(t=>wouldBeEliminated(t,t===g.away?g.home:g.away)):[];return e.length?`<span class="elimg">Elim Game: ${esc(e.join(", "))}</span>`:"";})()}${(()=>{if(!isPlayed(g))return"";const o=gameOutcome(g);return o.top.map(t=>`<span class="clinchg done">Clinched ${esc(STD[t].div.slice(0,3))} #1 Seed: ${esc(t)}</span>`).join("")+o.div.map(t=>`<span class="clinchg done">Clinched ${esc(STD[t].div)}: ${esc(t)}</span>`).join("")+(o.elim.length?`<span class="elimg done">Eliminated: ${esc(o.elim.join(", "))}</span>`:"");})()}${DIV_OF[g.home]&&DIV_OF[g.home]===DIV_OF[g.away]?'<span class="riv">Division Rivals</span>':""}</div>
       <div class="bn${isLive(g)?" lvb":isPregame(g)?" pre":""}">${isLive(g)?'<span>LIVE</span>':isPregame(g)?`<span>PREGAME</span><span>·</span><span>Kickoff in <span class="cd${msToKick(g)<600000?" hot":""}" data-k="${esc(g.kickoff)}">${fmtCd(msToKick(g))}</span></span>`:""}</div>
       <div class="w${isPlayed(g)||isSusp(g)?" solo tall3":isLive(g)?" livep":rf==="dome"?" solo tall3":""}">${wxCells(g,rf)}</div>
       ${flags&&rf!=="dome"&&!isPlayed(g)&&!isSusp(g)?`<div class="flags" id="f-${esc(g.id)}">${flagsHtml(flags)}</div>`:""}
