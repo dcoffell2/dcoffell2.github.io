@@ -11,6 +11,7 @@
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.w .lt.tmw{color:#ff3b30;font-weight:800}
 </style>
 </head>
 <body>
@@ -1002,12 +1003,14 @@ document.addEventListener("toggle",e=>{const d=e.target;if(!d.classList||!d.clas
 },true);
 
 const FB='<svg class="fb" viewBox="0 0 24 14" width="20" height="12" role="img" aria-label="Has possession"><ellipse cx="12" cy="7" rx="11" ry="6.2" fill="#8a4b1f"/><path d="M7 7h10M10 4.8v4.4M12 4.4v5.2M14 4.8v4.4" stroke="#fff" stroke-width="1" stroke-linecap="round"/></svg>';
+/* two-minute warning: 2nd or 4th quarter with 2:00 or less on the clock */
+const twoMin=c=>{const m=/^(?:Q[24]|OT)\s*\|\s*(\d+):(\d+)/.exec(c||"");return !!m&&(+m[1]*60+ +m[2])<=120;};
 function liveCells(g){
   const L=g.live||{}, sc=g.score;
   const tn=(t,away)=>`<span class="tnw"><span class="tn">${esc(t)}</span>${L.poss===t?FB:""}</span>`;
   const score=sc?`<span class="sd a">${tn(g.away,true)}<b class="big">${sc.a}</b></span><span class="dash">–</span><span class="sd h"><b class="big">${sc.h}</b>${tn(g.home,false)}</span>`:`<span class="big">—</span>`;
   const dd=L.down?`<span class="lt">${esc(L.down)}</span>`:"", rz=L.red?`<span class="lt"><span class="rz">Red zone</span></span>`:"";
-  return `<div class="lc"><span class="ls">${score}</span><span class="lt">${esc((L.clk&&!/half|end of|delay|suspend/i.test(L.detail||""))?L.clk:(L.detail||"—"))}</span>${dd}${rz}</div>`;
+  return `<div class="lc"><span class="ls">${score}</span>${(()=>{const ok=L.clk&&!/half|end of|delay|suspend/i.test(L.detail||"");return `<span class="lt${ok&&twoMin(L.clk)?" tmw":""}">${esc(ok?L.clk:(L.detail||"—"))}</span>`;})()}${dd}${rz}</div>`;
 }
 function wxCells(g,roof){
   if(isSusp(g)){
