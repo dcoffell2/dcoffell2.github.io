@@ -741,8 +741,8 @@ function pBadge(type,roof,pct){
   if(type==="Freezing rain") return b("frz","Frz Rain");
   return /snow/i.test(type)?b("snow",type):b("rain",type);
 }
-const fmtPop=p=>p<=0?"None":p<=10?"<10%":(Math.round(p/10)*10)+"%";
-const pCell=(pct,type,roof,amt)=>`<div title="${esc(amt||"")}"><span class="k">Precip Chance</span><br><span class="n${pct==null?" na":""}">${pct==null?"live only":fmtPop(pct)}</span> </div>`;
+const fmtPop=(p,step=10)=>p<=0?"None":p<=10?"<10%":(Math.round(p/step)*step)+"%";
+const pCell=(pct,type,roof,amt)=>`<div title="${esc(amt||"")}"><span class="k">Precip Chance</span><br><span class="n${pct==null?" na":""}">${pct==null?"live only":fmtPop(pct,5)}</span> </div>`;
 const PRE_MS=90*60*1000;
 function msToKick(g){return new Date(g.kickoff).getTime()-Date.now();}
 function isFuture(g){ if(isPlayed(g)||isLive(g)||isSusp(g)||isPregame(g)) return false; return new Date(g.kickoff).toDateString()!==new Date().toDateString(); }
