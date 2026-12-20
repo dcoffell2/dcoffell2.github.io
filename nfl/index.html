@@ -50,7 +50,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-ap
 #sdPanel .sn{font-weight:800;color:#8fa3d8;text-align:center}#sdPanel .st2{font-weight:700}#sdPanel .rc{color:#aeb8d0;font-size:13.8px}
 #sdPanel .dv{font-size:12.1px;color:#7f8db3}#sdPanel .mk{font-weight:800;color:#f2b705;margin-left:3px}#sdPanel .mk.e{color:#ff6b6b}
 #sdPanel .mv{font-size:12.65px;font-weight:700;text-align:right;white-space:nowrap}#sdPanel .mv.u{color:#3ddc84}#sdPanel .mv.d{color:#ff6b6b}
-#sdPanel .lvs{font-size:12.65px;color:#ffb3b3;white-space:nowrap}#sdPanel .lg{font-size:12.6px;color:#7f8db3;margin-top:14px;line-height:1.5}
+#sdPanel .gd{color:#f2b705}#sdPanel .gn{color:#3ddc84}#sdPanel .bl{color:#5aa9ff}#sdPanel .sn.gd,#sdPanel .sn.gn{font-weight:900}#sdPanel .lvs{font-size:12.65px;color:#ffb3b3;white-space:nowrap}#sdPanel .lg{font-size:12.6px;color:#7f8db3;margin-top:14px;line-height:1.5}
 </style>
 </head>
 <body>
@@ -948,17 +948,29 @@ function seedData(){
   }
   return {live,base,proj,rows};
 }
+
+/* Seeds that are locked in (completed games only): every other team in the conference is certain to finish either ahead of or behind this team in the seeding order. */
+function seedLocks(){
+  const L={};if(!Object.keys(STD).length||!Object.keys(STDROWS).length)return L;
+  try{for(const c of ["AFC","NFC"]){
+    const ts=Object.keys(STD).filter(t=>(STD[t].div||"").startsWith(c));
+    const nc=t=>DIVS[STD[t].div].some(r=>r!==t&&STDROWS[r]&&aheadIn(r,t)); /* certain NOT to win the division */
+    const A=(x,t)=>(nc(t)&&(STD[x].champ||aheadIn(x,t)))||(STD[x].champ&&aheadIn(x,t)); /* x certain to finish with a better seed than t */
+    for(const t of ts){let n=0,ok=true;for(const x of ts){if(x===t)continue;if(A(x,t))n++;else if(!A(t,x)){ok=false;break;}}if(ok&&n+1<=7)L[t]=n+1;}
+  }}catch(e){}
+  return L;
+}
 function seedHtml(){
   const D=seedData();if(!D)return `<div class="sub">Standings load with live data.</div>`;
   const {live,base,proj,rows}=D,rec=t=>{const r=rows[t]||STDROWS[t];return r?`${r.w}-${r.l}${r.tt?"-"+r.tt:""}`:"";};
-  const lvOf=t=>live.find(g=>g.away===t||g.home===t);
+  const lvOf=t=>live.find(g=>g.away===t||g.home===t),LK=seedLocks();
   const sec=conf=>{
     const ts=Object.keys(proj).filter(t=>(proj[t].div||"").startsWith(conf)).sort((a,b)=>proj[a].seed-proj[b].seed).slice(0,10);
     return `<h4>${conf}</h4>`+ts.map(t=>{const p=proj[t],o=STD[t]||{},mv=base[t]?base[t].seed-p.seed:0,g=lvOf(t);
-      const mark=o.top?'<span class="mk" title="Clinched #1 seed">z</span>':o.champ?'<span class="mk" title="Clinched division">y</span>':o.clinch?'<span class="mk" title="Clinched playoff berth">x</span>':o.elim?'<span class="mk e" title="Eliminated">e</span>':"";
+      const cc=o.top?"gd":o.champ?"gn":o.clinch?"bl":"",lk=LK[t]===p.seed&&p.seed<=7,mark=o.elim?'<span class="mk e" title="Eliminated">e</span>':"";
       const sc=g?(g.away===t?`${g.score.a}–${g.score.h}`:`${g.score.h}–${g.score.a}`):"";
-      return `<div class="sdr${p.seed===5||p.seed===8?" cut":""}" title="${esc(p.div)}"><span class="sn">${p.seed}</span><span class="st2">${esc(t)}${mark}</span><span class="rc">${rec(t)}</span><span class="dv">${p.seed<=4?esc(p.div.slice(4)):p.seed<=7?"Wild card":""}${g?` <span class="lvs">● LIVE ${sc}</span>`:""}</span><span class="mv ${mv>0?"u":mv<0?"d":""}">${mv>0?"▲"+mv:mv<0?"▼"+(-mv):""}</span></div>`;}).join("");};
-  return `<div class="sub">${live.length?`<b>● ${live.length} game${live.length>1?"s":""} live.</b> Seeds shown as if every live game ended right now. ▲▼ = movement from the live scores.`:"No games in progress. Seeds reflect completed games."}</div>${sec("AFC")}${sec("NFC")}<div class="lg"><b class="mk">z</b> clinched #1 seed · <b class="mk">y</b> clinched division · <b class="mk">x</b> clinched berth · <b class="mk e">e</b> eliminated (these marks use completed games only). Seeds 1–4 are division leaders; dashed lines mark the wild-card and playoff cut lines. Tiebreakers follow the NFL order where the schedule data allows.</div>`;
+      return `<div class="sdr${p.seed===5||p.seed===8?" cut":""}" title="${esc(p.div)}"><span class="sn${lk?(p.seed===1?" gd":" gn"):""}" title="${lk?"Seed locked in":""}">${p.seed}</span><span class="st2 ${cc}">${esc(t)}${mark}</span><span class="rc ${cc}">${rec(t)}</span><span class="dv">${p.seed<=4?esc(p.div.slice(4)):p.seed<=7?"Wild card":""}${g?` <span class="lvs">● LIVE ${sc}</span>`:""}</span><span class="mv ${mv>0?"u":mv<0?"d":""}">${mv>0?"▲"+mv:mv<0?"▼"+(-mv):""}</span></div>`;}).join("");};
+  return `<div class="sub">${live.length?`<b>● ${live.length} game${live.length>1?"s":""} live.</b> Seeds shown as if every live game ended right now. ▲▼ = movement from the live scores.`:"No games in progress. Seeds reflect completed games."}</div>${sec("AFC")}${sec("NFC")}<div class="lg"><b class="gd">Gold</b> clinched #1 seed · <b class="gn">Green</b> clinched division · <b class="bl">Blue</b> clinched playoff berth · <b class="mk e">e</b> eliminated. A <b class="gn">green</b> (or <b class="gd">gold</b> for #1) seed number means that exact seed is locked in. Colors use completed games only. Seeds 1–4 are division leaders; dashed lines mark the wild-card and playoff cut lines. Tiebreakers follow the NFL order where the schedule data allows.</div>`;
 }
 function seedRender(){
   let tab=document.getElementById("sdTab"),pan=document.getElementById("sdPanel");
