@@ -1129,6 +1129,25 @@ function eqChips(){
 function stickyFit(){const hd=document.querySelector("header");if(!hd)return;hd.classList.remove("stk");if(document.documentElement.classList.contains("m"))return;hd.classList.add("stk");const sp=hd.offsetHeight;hd.classList.remove("stk");if(hd.offsetHeight<=innerHeight*0.4)hd.classList.add("stk");}
 {const _render=render;render=function(){_render.apply(this,arguments);try{eqChips();stickyFit();indcFit();}catch(e){}try{seedRender();}catch(e){}try{bkRender();}catch(e){}try{bkPlace();}catch(e){}};}
 addEventListener("resize",()=>{try{eqChips();stickyFit();}catch(e){}});
+/* Remember each retractable-roof game's roof status once the game has begun (the roof is decided by then), so a reload shows it right away
+   instead of the open-air precip chip until RotoWire has been checked again. Kept in this browser's localStorage for 10 days. */
+const ROOFMEM="nflRoofV1";
+function roofMemGet(){try{const m=JSON.parse(localStorage.getItem(ROOFMEM)||"{}"),cut=Date.now()-10*864e5;for(const k in m)if(!m[k]||m[k].t<cut)delete m[k];return m;}catch(e){return {};}}
+const roofBegun=g=>isLive(g)||isSusp(g)||isPlayed(g);
+function roofRestore(){
+  if(mode!=="live"||!games.length)return;let m=null;
+  for(const g of games){if(g.roofOpen||g.roofClosed||!roofBegun(g))continue;const v=V[g.home];if(!v||v.roof!=="ret")continue;
+    m=m||roofMemGet();const e=m[g.id];if(!e)continue;
+    g.roofOpen=!!e.o;g.roofClosed=!!e.c;g.roofSrc=(e.s||"earlier check")+" (remembered)";g.roofChk=g.roofChk||e.t;}
+}
+function roofRemember(){
+  if(mode!=="live"||!games.length)return;let m=null,dirty=false;
+  for(const g of games){if(!(g.roofOpen||g.roofClosed)||!roofBegun(g)||/remembered/.test(g.roofSrc||""))continue;
+    m=m||roofMemGet();const e=m[g.id];if(e&&e.o===!!g.roofOpen&&e.c===!!g.roofClosed)continue;
+    m[g.id]={o:!!g.roofOpen,c:!!g.roofClosed,s:g.roofSrc||"",t:Date.now()};dirty=true;}
+  if(dirty)try{localStorage.setItem(ROOFMEM,JSON.stringify(m));}catch(e){}
+}
+{const _r3=render;render=function(){try{roofRestore();}catch(e){}_r3.apply(this,arguments);try{roofRemember();}catch(e){}};}
 /* Mobile: once the clinch/elimination/precip cards have scrolled away, a button in the pinned bar drops them back down as a panel. */
 (function(){
   const bar=document.querySelector(".bar"),sc=document.getElementById("sidecards");if(!bar||!sc)return;
