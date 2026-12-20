@@ -1293,35 +1293,49 @@ const roofDue=g=>{if(mode!=="live")return false;const v=V[g.home];if(!v||v.roof!
   const ms=new Date(g.kickoff)-Date.now();return ms>0&&ms<=ROOFWIN&&(!g.roofChk||Date.now()-g.roofChk>=roofEvery(ms)-20e3);};
 /* RotoWire (primary roof source). Its page has no CORS headers, so it is read through the public allorigins relay (only the public page URL is sent).
    Each game card is matched by its team links (…-hou); roof wording is taken only from sentences that say "roof" (its "Domed Stadium" label is also used for open retractables, so it is ignored). */
-let RW={at:0,doc:null};
+let RW={at:0,doc:null,txt:null};
+const RWU="https://www.rotowire.com/football/weather.php";
+async function rwGet(url){const c=new AbortController(),to=setTimeout(()=>c.abort(),15e3);try{const r=await fetch(url,{signal:c.signal});if(!r.ok)throw new Error("HTTP "+r.status);const t=await r.text();if(t.length<5000)throw new Error("short page");return t;}finally{clearTimeout(to);}}
 async function rwDoc(){
-  if(RW.doc&&Date.now()-RW.at<60e3)return RW.doc;
-  try{const c=new AbortController(),to=setTimeout(()=>c.abort(),12e3);
-    const r=await fetch("https://api.allorigins.win/raw?url="+encodeURIComponent("https://www.rotowire.com/football/weather.php"),{signal:c.signal});clearTimeout(to);
-    if(!r.ok)return RW.doc;const t=await r.text();if(t.length<5000)return RW.doc;
-    RW={at:Date.now(),doc:new DOMParser().parseFromString(t,"text/html")};}catch(e){}
-  return RW.doc;
+  if((RW.doc||RW.txt)&&Date.now()-RW.at<60e3)return RW;
+  const errs=[];
+  try{const t=await rwGet("https://api.allorigins.win/raw?url="+encodeURIComponent(RWU));RW={at:Date.now(),doc:new DOMParser().parseFromString(t,"text/html"),txt:null};return RW;}catch(e){errs.push("allorigins: "+(e&&e.message||e));}
+  try{const t=await rwGet("https://r.jina.ai/"+RWU);RW={at:Date.now(),doc:null,txt:t};return RW;}catch(e){errs.push("jina: "+(e&&e.message||e));}
+  RW.err="both relays failed ("+errs.join("; ")+")";return RW.doc||RW.txt?RW:null;
 }
-function rwRoof(doc,g){
-  if(!doc)return null;
+function rwClass(sents){
+  for(const x of sents){
+    if(/\b(roof|dome)\b[^.]{0,60}\b(closed|shut)\b|\bclosed\b[^.]{0,20}\broof\b/i.test(x)&&!/\bnot\b[^.]{0,15}\bclosed\b/i.test(x))return"closed";
+    if(/\broof\b[^.]{0,80}\bopen\b|\bopen\b[^.]{0,20}\broof\b/i.test(x)&&!/\bnot\b[^.]{0,15}\bopen\b/i.test(x))return"open";
+  }
+  return null;
+}
+const rwSents=t=>t.replace(/\s+/g," ").split(/(?<=[.!?])\s+/).filter(x=>/\broof\b/i.test(x));
+function rwRoof(src,g){
+  if(!src)return null;
   const hs="-"+g.home.toLowerCase(),as="-"+g.away.toLowerCase();
+  if(src.txt){
+    const L=[...src.txt.matchAll(/football\/team\/[a-z0-9-]+-([a-z]{2,3})\)/g)].map(m=>({k:m[1],i:m.index,e:m.index+m[0].length}));
+    for(let n=1;n<L.length;n++){
+      if("-"+L[n].k!==hs||"-"+L[n-1].k!==as)continue;
+      return rwClass(rwSents(src.txt.slice(L[n].e,n+1<L.length?L[n+1].i:undefined)));
+    }
+    return null;
+  }
+  const doc=src.doc;if(!doc)return null;
   for(const a of doc.querySelectorAll('a[href*="/football/team/"]')){
     const h=a.getAttribute("href")||"";if(!h.endsWith(hs))continue;
     let card=a.closest(".weather-box");if(!card){card=a;for(let i=0;i<8&&card.parentElement;i++){card=card.parentElement;if(card.querySelectorAll('a[href*="/football/team/"]').length>=2&&/weather|forecast/i.test(card.textContent))break;}}
     const links=[...card.querySelectorAll('a[href*="/football/team/"]')].map(x=>x.getAttribute("href")||"");
     if(links.length<2||!links.some(x=>x.endsWith(as)))continue;
-    const sents=card.textContent.replace(/\s+/g," ").split(/(?<=[.!?])\s+/).filter(x=>/\broof\b/i.test(x));
-    for(const x of sents){
-      if(/\b(roof|dome)\b[^.]{0,60}\b(closed|shut)\b|\bclosed\b[^.]{0,20}\broof\b/i.test(x)&&!/\bnot\b[^.]{0,15}\bclosed\b/i.test(x))return"closed";
-      if(/\broof\b[^.]{0,80}\bopen\b|\bopen\b[^.]{0,20}\broof\b/i.test(x)&&!/\bnot\b[^.]{0,15}\bopen\b/i.test(x))return"open";
-    }
-    return null;
+    return rwClass(rwSents(card.textContent));
   }
   return null;
 }
 async function roofCheck(g,sb){
   g.roofChk=Date.now();
-  const rw=rwRoof(await rwDoc(),g);
+  const dc=await rwDoc(),rw=rwRoof(dc,g);
+  g.rwStat=!dc?"RotoWire: "+(RW.err||"not loaded"):rw?"RotoWire: roof "+rw:"RotoWire: no roof wording for this game";
   if(rw){g.roofOpen=rw==="open";g.roofClosed=rw==="closed";g.roofSrc="RotoWire";render();return;}
   let txt=(sb&&sb.espnWx)||"";
   try{const r=await fetch("https://site.api.espn.com/apis/site/v2/sports/football/nfl/summary?event="+g.id);
@@ -1331,7 +1345,7 @@ async function roofCheck(g,sb){
   render();
 }
 function roofSweep(sbGames){for(const g of games){if(!roofDue(g))continue;roofCheck(g,(sbGames||[]).find(n=>n.id===g.id));}}
-const roofTip=g=>g.roofChk?`Roof last checked ${new Date(g.roofChk).toLocaleTimeString([],{hour:"numeric",minute:"2-digit"})} (${g.roofSrc||"RotoWire, then ESPN"}; hourly out to 36 h, every 30 min inside 6 h, 15 min inside 4 h, 5 min inside 1.5 h)${g.roofSrc?"":" - no roof announcement yet"}`:"Roof checked hourly in the 36 hours before kickoff, more often as kickoff nears";
+const roofTip=g=>g.roofChk?`Roof last checked ${new Date(g.roofChk).toLocaleTimeString([],{hour:"numeric",minute:"2-digit"})} (${g.roofSrc||"RotoWire, then ESPN"}; hourly out to 36 h, every 30 min inside 6 h, 15 min inside 4 h, 5 min inside 1.5 h)${g.roofSrc?"":" - no roof announcement yet"}${g.rwStat?"\n"+g.rwStat:""}`:"Roof checked hourly in the 36 hours before kickoff, more often as kickoff nears";
 document.addEventListener("click",e=>{const a=e.target.closest&&e.target.closest("a.hf");if(!a)return;e.preventDefault();
   const id=a.dataset.id,open=!HFOPEN.has(id),art=a.closest("article.g");
   /* open or close the hourly forecast on every card in the same grid row together */
