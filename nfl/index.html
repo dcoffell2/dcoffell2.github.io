@@ -100,7 +100,7 @@ h2{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute
 .elimg{margin-top:auto;background:#d32f2f;color:#fff;font-size:12px;font-weight:700;line-height:15px;padding:2.5px 10px;border-radius:99px;white-space:nowrap;animation:livepulse 1s ease-in-out infinite}.st{max-width:215px}.clinchg,.elimg{white-space:normal;text-align:center;line-height:1.25}.elimg+.riv,.clinchg+.clinchg,.clinchg+.elimg,.clinchg+.riv{margin-top:6px}
 .cl .upd{font-style:normal;font-size:.85em;opacity:.65;white-space:nowrap}.clinchg.done,.elimg.done{animation:none}.clinchg{margin-top:auto;background:#f2b705;color:#000;font-size:12px;font-weight:700;line-height:15px;padding:2.5px 10px;border-radius:99px;white-space:nowrap;animation:livepulse 1s ease-in-out infinite}
 .riv{margin-top:auto;padding-top:0;background:#ef6c00;color:#fff;font-size:12px;font-weight:700;line-height:15px;padding:2.5px 10px;border-radius:99px;white-space:nowrap}
-.w{grid-row:3}.flags{grid-row:4}.ts{grid-row:5}
+.w{grid-row:3}.flags,.lvw{grid-row:4;grid-column:1/-1}.lvw .bn.lvb{margin-top:0!important}.lvw .hfw{margin:8px 0 0}.ts{grid-row:5}
 .bn{grid-column:1/-1;grid-row:2;display:flex;align-items:center;justify-content:center;gap:10px;border-radius:8px;padding:7px 10px;font-weight:700;font-size:13px;letter-spacing:.04em}
 .bn:empty{display:none}
 .bn.pre{background:#f2b705;color:#000;border-radius:8px}
@@ -146,7 +146,7 @@ h2{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute
 .g{margin:0}
 #board .w{grid-template-columns:repeat(2,minmax(0,1fr))}
 /* Share row tracks across the cards in a row so sections line up horizontally */
-@supports (grid-template-rows:subgrid){#board .g{grid-row:span 5;grid-template-rows:subgrid;row-gap:0}#board .w,#board .flags,#board .ts,#board .bn{margin-top:10px}#board .bn:empty{margin-top:0}}
+@supports (grid-template-rows:subgrid){#board .g{grid-row:span 5;grid-template-rows:subgrid;row-gap:0}#board .w,#board .flags,#board .lvw,#board .ts,#board .bn{margin-top:10px}#board .bn:empty{margin-top:0}}
 .st .roof{margin:4px 0 0}
 .w{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;text-align:center}
 .w div{background:var(--chip);border-radius:8px;padding:6px 4px}
@@ -155,7 +155,7 @@ h2{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute
 .w .n.na{font-size:13px;font-weight:400;color:var(--mute)}
 .w .indoor{grid-column:1/-1;background:#0a6aa1;padding:14px 8px}
 .w .indoor .n{color:#fff;font-size:16px;font-weight:700;letter-spacing:.01em}.w.domew{grid-row:3;min-height:121px;align-self:stretch}.hpr b.pr{color:#f2b705;font-weight:800}
-.w .indoor{background:#1479b8}
+.w .indoor{background:#1479b8}.lvw .indc{background:#1479b8;color:#fff;font-size:16px;font-weight:700;letter-spacing:.01em;text-align:center;border-radius:10px;padding:6px 8px;margin-top:4px;display:flex;align-items:center;justify-content:center;box-sizing:border-box;min-height:150px}
 .w.solo{align-self:stretch;display:flex;align-items:stretch}
 .w.solo>div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center}
 .w.span2{grid-row:3}.w.tall3{grid-row:3 / span 2;min-height:176px}
@@ -165,7 +165,7 @@ h2{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute
 .w .ls .big{font-size:30px;font-weight:700;line-height:1}
 .w .ls .tn{font-size:15px;font-weight:700;color:var(--mute)}
 .w .ls .dash{color:var(--mute);font-size:20px}
-.w .ls .fb{margin:0 -3px}
+.w .ls .fb{margin:0}.w .ls .tnl,.w .played .fs.tnl{display:inline-flex;align-items:center;gap:5px}.w .played .fs.tnl .fb{margin:0}
 .w .lt{display:block;font-size:13px;color:var(--mute);line-height:1.5}
 .w .rz{font-size:11px;font-weight:700;background:#c62828;color:#fff;border-radius:99px;padding:1px 7px;vertical-align:middle}
 .w .played{grid-column:1/-1;background:#c62828;padding:8px}
@@ -750,7 +750,7 @@ const fieldCond=g=>{const P=g.past;if(!P)return null;
   else if(eff<0.60){t="Soaked";cls="fk";}
   else{t="Waterlogged";cls="fk";}
   return {t,cls,why:`Surface: ${SN}. Weighted prior precip ${raw.toFixed(2)}" (6h ${a6.toFixed(2)}", 12h ${a12.toFixed(2)}", 24h ${a24.toFixed(2)}")${temp!=null?`, ${Math.round(temp)}° at kickoff`:""}${SM<1?`; scaled x${SM} for the surface`:""}. Modeled estimate.`};};
-const hfHtml=g=>{const open=HFOPEN.has(String(g.id));
+const hfHtml=(g,live)=>{const open=HFOPEN.has(String(g.id));
   let body="";
   if(open){const h=g.hrs;
     if(!h||!h.length)body=`<div class="hfp">${mode==="live"?"Hourly forecast not loaded yet":"Hourly forecast available with live data"}</div>`;
@@ -761,7 +761,7 @@ const hfHtml=g=>{const open=HFOPEN.has(String(g.id));
   const pf=x=>{if(x.amt<0.005&&x.snow<0.001)return "none";const t=x.snow>0.001?(x.rain>0.005?"mix":"snow"):"rain";return `${x.amt.toFixed(2)}"&nbsp;<span class="pic" title="${t==="mix"?"rain/snow":t}">${hfPIcon(t)}</span>`;};
   const none=x=>x.amt<0.005&&x.snow<0.001,F=fieldCond(g);
   const fld=F?` | <span class="pi fcn" title="${esc(F.why)}">Exp. Field: <b class="${F.cls}">${F.t}</b></span>`:"";
-  const prior=openAir&&P?`<span class="hpr" title="Precipitation in the 6 hours before kickoff (modeled estimate, liquid equivalent)">${none(P.h6)?`<span class="pi">Last 6H Precip: None</span>`:`<span class="pi">Last 6H Precip: ${pf(P.h6)}</span>`}${fld}${v&&v.roof==="ret"&&roofTBD(g)?` <span class="tbd">Roof TBD</span>`:""}</span>`:"";
+  const prior=!live&&openAir&&P?`<span class="hpr" title="Precipitation in the 6 hours before kickoff (modeled estimate, liquid equivalent)">${none(P.h6)?`<span class="pi">Last 6H Precip: None</span>`:`<span class="pi">Last 6H Precip: ${pf(P.h6)}</span>`}${fld}${v&&v.roof==="ret"&&roofTBD(g)?` <span class="tbd">Roof TBD</span>`:""}</span>`:"";
   return `<div class="hfw"><div class="hfl"><a class="rl hf" href="#" data-id="${esc(g.id)}">hourly forecast ${open?"▴":"▾"}</a>${prior}</div>${body}</div>`;};
 function flagsHtml(f){
   if(!f) return "";
@@ -911,6 +911,10 @@ const tstat=t=>{const x=TS[t],r=x&&RK[t],ok=YDS[t]&&r&&r.py;
   return `<div class="tg">${row("k",`<b class="tmn">${esc(t)}</b>`+" · offense","defense")}${x?row("yd","Pts/G: <b>"+x.pf.toFixed(1)+"</b>"+rk(r.pf),"<b>"+x.pa.toFixed(1)+"</b>"+rk(r.pa)):row("yd","—","—")}${ok?row("yd","PassYd/G: "+yp(YDS[t][3],r.pe),yp(YDS[t][0],r.py),"Passing yards "+gain)+row("yd","RushYd/G: "+yp(YDS[t][4],r.re),yp(YDS[t][1],r.ru),"Rushing yards "+gain):row("yd","&nbsp;","&nbsp;")+row("yd","&nbsp;","&nbsp;")}</div>`;};
 let RK={};
 /* Keep the position chips one height across a row of cards: the tallest chip row (extra weather reasons) sets it for the whole row. */
+/* Indoor chip matches the height of the hourly forecast chips in the same grid row. */
+function indcFit(){document.querySelectorAll(".indc").forEach(el=>{const art=el.closest("article.g");if(!art)return;const top=art.getBoundingClientRect().top;
+  let h=0;document.querySelectorAll("#board article.g").forEach(o=>{if(Math.abs(o.getBoundingClientRect().top-top)>3)return;o.querySelectorAll(".hfr .hc").forEach(c=>{h=Math.max(h,c.offsetHeight);});});
+  if(h)el.style.height=h+"px";});}
 function eqChips(){
   const all=[...document.querySelectorAll("#board .fchips")];all.forEach(e=>{e.style.minHeight="";});
   const rows={};all.forEach(e=>{const g=e.closest(".g");if(!g||!e.offsetParent)return;const k=Math.round(g.getBoundingClientRect().top);(rows[k]=rows[k]||[]).push(e);});
@@ -918,7 +922,7 @@ function eqChips(){
 }
 /* Desktop: pin the whole info bar while the cards scroll, but only when it takes up no more than 40% of the window. */
 function stickyFit(){const hd=document.querySelector("header");if(!hd)return;hd.classList.remove("stk");if(document.documentElement.classList.contains("m"))return;hd.classList.add("stk");const sp=hd.offsetHeight;hd.classList.remove("stk");if(hd.offsetHeight<=innerHeight*0.4)hd.classList.add("stk");}
-{const _render=render;render=function(){_render.apply(this,arguments);try{eqChips();stickyFit();}catch(e){}};}
+{const _render=render;render=function(){_render.apply(this,arguments);try{eqChips();stickyFit();indcFit();}catch(e){}};}
 addEventListener("resize",()=>{try{eqChips();stickyFit();}catch(e){}});
 /* Mobile: once the clinch/elimination/precip cards have scrolled away, a button in the pinned bar drops them back down as a panel. */
 (function(){
@@ -1107,7 +1111,7 @@ const FB='<svg class="fb" viewBox="0 0 24 14" width="20" height="12" role="img" 
 const twoMin=c=>{const m=/^(?:Q[24]|OT)\s*\|\s*(\d+):(\d+)/.exec(c||"");return !!m&&(+m[1]*60+ +m[2])<=120;};
 function liveCells(g){
   const L=g.live||{}, sc=g.score;
-  const tn=(t,away)=>`<span class="tnw"><span class="tn">${esc(t)}</span>${L.poss===t?FB:""}</span>`;
+  const tn=(t,away)=>`<span class="tnl">${away&&L.poss===t?FB:""}<span class="tn">${esc(t)}</span>${!away&&L.poss===t?FB:""}</span>`;
   const score=sc?`<span class="sd a">${tn(g.away,true)}<b class="big">${sc.a}</b></span><span class="dash">–</span><span class="sd h"><b class="big">${sc.h}</b>${tn(g.home,false)}</span>`:`<span class="big">—</span>`;
   const dd=L.down?`<span class="lt">${esc(L.down)}</span>`:"", rz=L.red?`<span class="lt"><span class="rz">Red zone</span></span>`:"";
   return `<div class="lc"><span class="ls">${score}</span>${(()=>{const ok=L.clk&&!/half|end of|delay|suspend/i.test(L.detail||"");return `<span class="lt${ok&&twoMin(L.clk)?" tmw":""}">${esc(ok?L.clk:(L.detail||"—"))}</span>`;})()}${dd}${rz}</div>`;
@@ -1115,7 +1119,7 @@ function liveCells(g){
 function wxCells(g,roof){
   if(isSusp(g)){
     const sc=g.score,L=g.live||{};
-    const col=(t,pts,away)=>`<div class="pc"><span class="fs"><span class="tnw">${esc(t)}${L.poss===t?FB:""}</span> <b>${pts}</b></span></div>`;
+    const col=(t,pts,away)=>`<div class="pc"><span class="fs tnl">${away&&L.poss===t?FB:""}<span>${esc(t)}</span> <b>${pts}</b>${!away&&L.poss===t?FB:""}</span></div>`;
     const pg=sc?`<span class="pg">${col(g.away,sc.a,true)}<span class="pa">@</span>${col(g.home,sc.h,false)}</span>`:"";
     return `<div class="played susp"><span class="n">${esc(g.susp.toUpperCase())}</span>${pg}${L.clk?`<span class="sclk">${esc(L.clk)}</span>`:""}</div>`;}
   if(!isPlayed(g)&&isLive(g)) return liveCells(g);
@@ -1244,9 +1248,9 @@ function render(){
       if(g.roofOpen)return "Roof OPEN";
       if(!roofTBD(g))return "Roof status unknown";
       const pj=roofProj(g);return pj?`Roof Proj. <b class="pj ${pj==="open"?"o":"c"}">${pj==="open"?"Open":"Closed"}</b>`:"Roof TBD";})()}</span>`}${roofTBD(g)&&roofUrl(g)?` <a class="rl" href="${roofUrl(g)}" target="_blank" rel="noopener" title="Stadium Roof Status (unofficial projection until the roof is announced)">roof info ↗</a>`:""}${(()=>{if(isPlayed(g)||rf==="dome")return"";const t=ptypeOf(g);return t===PT_NONE?"":pBadge(t,rf,g.wx?.pop==null?null:Math.round(g.wx.pop)).replace("class=\"pb","class=\"pb ptb");})()}${(()=>{const c=curWeek>=14&&curWeek===nowWeek&&pre(g)?[g.away,g.home].filter(t=>couldClinchTop(t,t===g.away?g.home:g.away)):[];return c.length?`<span class="clinchg">Pot. #1 Clinch: ${esc(c.join(", "))}</span>`:"";})()}${(()=>{const c=curWeek>=14&&curWeek===nowWeek&&pre(g)?[g.away,g.home].filter(t=>couldClinchDivision(t,t===g.away?g.home:g.away)):[];return c.length?`<span class="clinchg">Pot. Clinch: ${esc(c.join(", "))}</span>`:"";})()}${(()=>{const e=curWeek>=14&&curWeek===nowWeek&&pre(g)?[g.away,g.home].filter(t=>wouldBeEliminated(t,t===g.away?g.home:g.away)):[];return e.length?`<span class="elimg">Elim Game: ${esc(e.join(", "))}</span>`:"";})()}${(()=>{if(!isPlayed(g)||!stdIn(g))return"";const o=gameOutcome(g);return o.top.map(t=>`<span class="clinchg done">Clinched ${esc(STD[t].div.slice(0,3))} #1 Seed: ${esc(t)}</span>`).join("")+o.div.map(t=>`<span class="clinchg done">Clinched ${esc(STD[t].div)}: ${esc(t)}</span>`).join("")+(o.elim.length?`<span class="elimg done">Eliminated: ${esc(o.elim.join(", "))}</span>`:"");})()}${DIV_OF[g.home]&&DIV_OF[g.home]===DIV_OF[g.away]?'<span class="riv">Division Rivals</span>':""}</div>
-      <div class="bn${isLive(g)?(approach(g)?" lvb ap":" lvb"):isPregame(g)?" pre":""}">${isLive(g)?`<span>LIVE</span>${(()=>{const a=approach(g);return a?`<span class="apb ${a==="Snow"?"sn":"rn"}">${a} approaching</span>`:"";})()}`:isPregame(g)?`<span>PREGAME</span><span>·</span><span>Kickoff in <span class="cd${msToKick(g)<600000?" hot":""}" data-k="${esc(g.kickoff)}">${fmtCd(msToKick(g))}</span></span>`:""}</div>
+      ${isLive(g)?`<div class="lvw">`:""}<div class="bn${isLive(g)?(approach(g)?" lvb ap":" lvb"):isPregame(g)?" pre":""}">${isLive(g)?`<span>LIVE</span>${(()=>{const a=approach(g);return a?`<span class="apb ${a==="Snow"?"sn":"rn"}">${a} approaching</span>`:"";})()}`:isPregame(g)?`<span>PREGAME</span><span>·</span><span>Kickoff in <span class="cd${msToKick(g)<600000?" hot":""}" data-k="${esc(g.kickoff)}">${fmtCd(msToKick(g))}</span></span>`:""}</div>${isLive(g)?`${rf!=="dome"?hfHtml(g,true):`<div class="hfw"><div class="hfl"><span class="rl indr" data-id="${esc(g.id)}">Indoors - no forecast needed.</span></div></div>${HFOPEN.has(String(g.id))?`<div class="indc" data-id="${esc(g.id)}">Indoors — climate controlled</div>`:""}`}</div>`:""}
       <div class="w${isPlayed(g)||isSusp(g)?" solo tall3":isLive(g)?" livep":rf==="dome"?" solo domew":""}">${wxCells(g,rf)}</div>
-      ${flags&&rf!=="dome"&&!isPlayed(g)&&!isSusp(g)?`<div class="flags" id="f-${esc(g.id)}">${hfHtml(g)}${flagsHtml(flags)}</div>`:rf==="dome"&&!isPlayed(g)&&!isSusp(g)?`<div class="flags"><div class="hfw"><div class="hfl"><span class="rl indr">Indoors - no forecast needed.</span><span class="hpr">${closed?"Roof closed":"Domed stadium"} - field <b class="pr">Pristine</b></span></div></div><div class="fchips"><span class="fc dm">No positional advantage/disadvantage.</span></div></div>`:""}
+      ${flags&&rf!=="dome"&&!isPlayed(g)&&!isSusp(g)?`<div class="flags" id="f-${esc(g.id)}">${hfHtml(g)}${flagsHtml(flags)}</div>`:rf==="dome"&&!isPlayed(g)&&!isSusp(g)&&!isLive(g)?`<div class="flags"><div class="hfw"><div class="hfl"><span class="rl indr">Indoors - no forecast needed.</span><span class="hpr">${closed?"Roof closed":"Domed stadium"} - field <b class="pr">Pristine</b></span></div></div><div class="fchips"><span class="fc dm">No positional advantage/disadvantage.</span></div></div>`:""}
       <div class="ts">${tstat(g.away)}${tstat(g.home)}${l4Section(g)}</div>
     </article>`;
   }
@@ -1353,7 +1357,7 @@ document.addEventListener("click",e=>{const a=e.target.closest&&e.target.closest
   /* open or close the hourly forecast on every card in the same grid row together */
   const ids=[id];if(art){const top=art.getBoundingClientRect().top;
     document.querySelectorAll("#board article.g").forEach(o=>{if(o===art||Math.abs(o.getBoundingClientRect().top-top)>3)return;
-      const oa=o.querySelector("a.hf");if(oa)ids.push(oa.dataset.id);});}
+      const oa=o.querySelector("a.hf,.indc,.lvw .indr");if(oa&&oa.dataset.id)ids.push(oa.dataset.id);});}
   ids.forEach(i=>{if(open)HFOPEN.add(i);else HFOPEN.delete(i);});render();});
 /* Re-fetch standings and the season schedule after a game ends, every 20 s, until the standings include it (or 2 hours pass). */
 let stdBusy=false;
