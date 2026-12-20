@@ -1289,7 +1289,9 @@ const ROOFWIN=36*3600e3,RH=3600e3,RM=60e3;
 const roofEvery=ms=>ms<=1.5*RH?5*RM:ms<=4*RH?15*RM:ms<=6*RH?30*RM:RH;
 const ROOFSRS={HOU:"reliant-stadium",ARI:"state-farm-stadium",ATL:"mercedes-benz-stadium",IND:"lucas-oil-stadium",DAL:"att-stadium"};
 const roofUrl=g=>ROOFSRS[g.home]?"https://stadiumroofstatus.com/stadium/"+ROOFSRS[g.home]+"-roof-status":"";
-const roofDue=g=>{if(mode!=="live")return false;const v=V[g.home];if(!v||v.roof!=="ret"||isPlayed(g)||isLive(g)||isSusp(g))return false;
+const roofDue=g=>{if(mode!=="live")return false;const v=V[g.home];if(!v||v.roof!=="ret"||isPlayed(g))return false;
+  /* Once a game has started, keep checking every 5 min until a roof status is known (the roof is decided by then, but our feeds can lag). */
+  if(isLive(g)||isSusp(g))return !g.roofOpen&&!g.roofClosed&&(!g.roofChk||Date.now()-g.roofChk>=5*RM-20e3);
   const ms=new Date(g.kickoff)-Date.now();return ms>0&&ms<=ROOFWIN&&(!g.roofChk||Date.now()-g.roofChk>=roofEvery(ms)-20e3);};
 /* RotoWire (primary roof source). Its page has no CORS headers, so it is read through the public allorigins relay (only the public page URL is sent).
    Each game card is matched by its team links (…-hou); roof wording is taken only from sentences that say "roof" (its "Domed Stadium" label is also used for open retractables, so it is ignored). */
