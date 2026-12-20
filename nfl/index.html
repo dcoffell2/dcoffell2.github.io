@@ -13,6 +13,28 @@ body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-ap
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 .w .lt.tmw{color:#ff3b30;font-weight:800}
 .tbd{display:inline-block;font-size:11px;font-weight:700;line-height:14px;padding:1px 7px;margin-left:4px;border-radius:99px;background:#222a4d;color:#aab6f5;white-space:nowrap;vertical-align:1px}
+.rl{font-size:11px;color:#7fb2ff;text-decoration:none;white-space:nowrap}.rl:hover{text-decoration:underline}
+.hfw{margin-bottom:6px}.hfw .rl{display:inline-block;margin-bottom:4px}.hfl{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}.hpr .pi{white-space:nowrap}.hpr{font-size:10.5px;color:#aeb8d0;margin-left:auto;text-align:right}.hpr b{color:#7fc4ff;font-weight:600}
+.hfp{background:#1a2133;border-radius:8px;padding:6px 8px;margin:2px 0 8px;font-size:12.5px}
+.hr{display:grid;grid-template-columns:minmax(0,1.25fr) .7fr .9fr .9fr minmax(0,1.5fr);gap:4px;padding:2px 0;text-align:center;color:#d5dbeb}
+.hr>span:first-child{text-align:left}.hr>span:last-child{text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hr.hh{color:#8b95b0;font-size:10.5px;text-transform:uppercase;letter-spacing:.05em;border-bottom:1px solid #2a3350;margin-bottom:2px}
+.hr.ko{color:#fff;font-weight:700;background:#222a4d;border-radius:4px}.hr i{font-style:normal;font-size:9.5px;color:#aab6f5;margin-left:2px}
+.hr>span{white-space:nowrap}html.m .hfp{font-size:11.5px;padding:6px}html.m .hr{grid-template-columns:1.35fr .8fr .9fr 1.1fr 1.5fr;gap:2px}html.m .hr i{margin-left:1px}
+.flags,.hfw{min-width:0}
+.hfr{display:flex;max-width:100%;gap:4px;overflow-x:auto;padding:2px 0 8px;margin-bottom:2px}
+.hc{flex:1 1 0;min-width:54px;background:#1a2133;border-radius:10px;padding:6px 3px 7px;display:flex;flex-direction:column;align-items:center;gap:2px;text-align:center;color:#d5dbeb;line-height:1.15}
+.hc.ko{background:#222a4d;box-shadow:inset 0 0 0 1.5px #5b6bd6}
+.ht{font-size:12px;font-weight:700;color:#fff}.kb{font-style:normal;font-size:9px;font-weight:700;color:#aab6f5;letter-spacing:.03em;text-transform:uppercase;min-height:11px}
+.hi{display:flex;height:38px;align-items:center}.hv{font-size:17px;font-weight:700;color:#fff}
+.hs{font-size:10.5px;color:#aeb8d0;white-space:nowrap}.hs.hp{color:#7fc4ff;font-weight:600}
+.hv.cold{color:#4aa8ff}.hv.hot{color:#ff4d4d}.hs .rh{color:#3ddc84}
+.hc.ko{background:#3a2410;box-shadow:inset 0 0 0 1.5px #ff9a1f}.hc.ko .ht{color:#ff9a1f}.hc.ko .kb{color:#ff9a1f}
+.hs.hp{display:flex;align-items:center;gap:3px}.dr{flex:none}
+.hs.ha{color:#9fb0d6}
+.hs .gs{font-size:9px;color:#aeb8d0;opacity:.95}
+.hpr .pic{display:inline-flex;vertical-align:-2px}.hpr .pic .dr{margin:0}
+.hpr b.fd{color:#3ddc84}.hpr b.fm{color:#ffd23d}.hpr b.fw{color:#ff9a1f}.hpr b.fk{color:#ff6b6b}.hpr b.fs{color:#7fc4ff}.hpr .fcn b{font-weight:700}
 </style>
 </head>
 <body>
@@ -168,7 +190,8 @@ h2{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute
 #sidecards{display:flex;flex-wrap:nowrap;justify-content:flex-end;align-items:flex-start;gap:12px;flex:0 1 auto;min-width:0}#elimcard.nofit{display:none}#clinchcard .cl.gold,#clinchcard .cl.gold b{color:#f2b705}#clinchcard .cl.gold{font-weight:600}#clinchcard[hidden],#elimcard[hidden],#wxcard[hidden]{display:none}#clinchcard,#elimcard,#wxcard{flex:0 1 auto;min-width:240px;max-width:560px;background:var(--card);border:1px solid var(--line);border-left:4px solid #f2b705;border-radius:10px;padding:8px 14px;font-size:calc(16.4px*var(--sc,1))}#elimcard{border-left-color:#d32f2f}#wxcard{border-left-color:var(--line)}#wxcard.wr{border-left-color:#067a31}#wxcard.wm{border-left-color:#f7a8c4}#wxcard.ws{border-left-color:#fff;box-shadow:-1px 0 0 var(--line)}.hrow.stack #sidecards{flex-wrap:wrap}.hrow.stack{flex-direction:column;align-items:stretch}.hrow.stack #sidecards{justify-content:flex-start}#clinchcard h2,#elimcard h2,#wxcard h2{margin:0 0 4px;font-size:calc(15.2px*var(--sc,1));letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}#clinchcard .cl,#elimcard .cl,#wxcard .cl{margin:3px 0}#clinchcard b,#elimcard b,#wxcard b{font-weight:700}#clinchcard .none,#elimcard .none,#wxcard .none{color:var(--mute)}
 .legend{font-size:12px;color:var(--mute);margin-top:8px}.legend.foot{margin:18px 0 0;padding:0 16px 28px}
 .note{grid-column:1/-1;font-size:12px;color:var(--mute)}
-.sprbig{color:#ff1a1a;font-weight:700}
+.sprbig{color:#ff6b8b;font-weight:700}
+.imp{white-space:nowrap;font-size:.84em;opacity:.9}
 /* Mobile view: one card per row, cards scaled to the screen width, header cards stacked, week bar scrolls sideways. */
 html.m body{font-size:14px;-webkit-text-size-adjust:100%}
 html.m header{padding:12px 10px 14px}html.m h1{font-size:19px}
@@ -227,38 +250,38 @@ document.addEventListener("DOMContentLoaded",()=>{
 
 /* ---------- Static venue table (roof types are stable; verify yearly) ---------- */
 const V = {
- ARI:{n:"State Farm Stadium",lat:33.5276,lon:-112.2626,roof:"ret"},
- ATL:{n:"Mercedes-Benz Stadium",lat:33.7554,lon:-84.4009,roof:"ret"},
- BAL:{n:"M&T Bank Stadium",lat:39.2780,lon:-76.6227,roof:"open"},
- BUF:{n:"Highmark Stadium",lat:42.7738,lon:-78.7870,roof:"open"},
- CAR:{n:"Bank of America Stadium",lat:35.2258,lon:-80.8528,roof:"open"},
- CHI:{n:"Soldier Field",lat:41.8623,lon:-87.6167,roof:"open"},
- CIN:{n:"Paycor Stadium",lat:39.0955,lon:-84.5161,roof:"open"},
- CLE:{n:"Huntington Bank Field",lat:41.5061,lon:-81.6995,roof:"open"},
- DAL:{n:"AT&T Stadium",lat:32.7473,lon:-97.0945,roof:"ret"},
- DEN:{n:"Empower Field at Mile High",lat:39.7439,lon:-105.0201,roof:"open"},
- DET:{n:"Ford Field",lat:42.3400,lon:-83.0456,roof:"dome"},
- GB:{n:"Lambeau Field",lat:44.5013,lon:-88.0622,roof:"open"},
- HOU:{n:"NRG Stadium",lat:29.6847,lon:-95.4107,roof:"ret"},
- IND:{n:"Lucas Oil Stadium",lat:39.7601,lon:-86.1639,roof:"ret"},
- JAX:{n:"EverBank Stadium",lat:30.3239,lon:-81.6373,roof:"open"},
- KC:{n:"Arrowhead Stadium",lat:39.0489,lon:-94.4839,roof:"open"},
- LV:{n:"Allegiant Stadium",lat:36.0909,lon:-115.1833,roof:"dome"},
- LAC:{n:"SoFi Stadium",lat:33.9535,lon:-118.3392,roof:"can"},
- LAR:{n:"SoFi Stadium",lat:33.9535,lon:-118.3392,roof:"can"},
- MIA:{n:"Hard Rock Stadium",lat:25.9580,lon:-80.2389,roof:"open"},
- MIN:{n:"U.S. Bank Stadium",lat:44.9737,lon:-93.2575,roof:"dome"},
- NE:{n:"Gillette Stadium",lat:42.0909,lon:-71.2643,roof:"open"},
- NO:{n:"Caesars Superdome",lat:29.9511,lon:-90.0812,roof:"dome"},
- NYG:{n:"MetLife Stadium",lat:40.8135,lon:-74.0745,roof:"open"},
- NYJ:{n:"MetLife Stadium",lat:40.8135,lon:-74.0745,roof:"open"},
- PHI:{n:"Lincoln Financial Field",lat:39.9008,lon:-75.1675,roof:"open"},
- PIT:{n:"Acrisure Stadium",lat:40.4468,lon:-80.0158,roof:"open"},
- SF:{n:"Levi's Stadium",lat:37.4033,lon:-121.9694,roof:"open"},
- SEA:{n:"Lumen Field",lat:47.5952,lon:-122.3316,roof:"open"},
- TB:{n:"Raymond James Stadium",lat:27.9759,lon:-82.5033,roof:"open"},
- TEN:{n:"Nissan Stadium",lat:36.1665,lon:-86.7713,roof:"open"},
- WSH:{n:"Northwest Stadium",lat:38.9076,lon:-76.8645,roof:"open"}
+ ARI:{n:"State Farm Stadium",lat:33.5276,lon:-112.2626,roof:"ret",s:"g"},
+ ATL:{n:"Mercedes-Benz Stadium",lat:33.7554,lon:-84.4009,roof:"ret",s:"t"},
+ BAL:{n:"M&T Bank Stadium",lat:39.2780,lon:-76.6227,roof:"open",s:"g"},
+ BUF:{n:"Highmark Stadium",lat:42.7738,lon:-78.7870,roof:"open",s:"g"},
+ CAR:{n:"Bank of America Stadium",lat:35.2258,lon:-80.8528,roof:"open",s:"t"},
+ CHI:{n:"Soldier Field",lat:41.8623,lon:-87.6167,roof:"open",s:"g"},
+ CIN:{n:"Paycor Stadium",lat:39.0955,lon:-84.5161,roof:"open",s:"t"},
+ CLE:{n:"Huntington Bank Field",lat:41.5061,lon:-81.6995,roof:"open",s:"g"},
+ DAL:{n:"AT&T Stadium",lat:32.7473,lon:-97.0945,roof:"ret",s:"t"},
+ DEN:{n:"Empower Field at Mile High",lat:39.7439,lon:-105.0201,roof:"open",s:"g"},
+ DET:{n:"Ford Field",lat:42.3400,lon:-83.0456,roof:"dome",s:"t"},
+ GB:{n:"Lambeau Field",lat:44.5013,lon:-88.0622,roof:"open",s:"h"},
+ HOU:{n:"NRG Stadium",lat:29.6847,lon:-95.4107,roof:"ret",s:"t"},
+ IND:{n:"Lucas Oil Stadium",lat:39.7601,lon:-86.1639,roof:"ret",s:"t"},
+ JAX:{n:"EverBank Stadium",lat:30.3239,lon:-81.6373,roof:"open",s:"g"},
+ KC:{n:"Arrowhead Stadium",lat:39.0489,lon:-94.4839,roof:"open",s:"g"},
+ LV:{n:"Allegiant Stadium",lat:36.0909,lon:-115.1833,roof:"dome",s:"g"},
+ LAC:{n:"SoFi Stadium",lat:33.9535,lon:-118.3392,roof:"can",s:"t"},
+ LAR:{n:"SoFi Stadium",lat:33.9535,lon:-118.3392,roof:"can",s:"t"},
+ MIA:{n:"Hard Rock Stadium",lat:25.9580,lon:-80.2389,roof:"open",s:"g"},
+ MIN:{n:"U.S. Bank Stadium",lat:44.9737,lon:-93.2575,roof:"dome",s:"t"},
+ NE:{n:"Gillette Stadium",lat:42.0909,lon:-71.2643,roof:"open",s:"t"},
+ NO:{n:"Caesars Superdome",lat:29.9511,lon:-90.0812,roof:"dome",s:"t"},
+ NYG:{n:"MetLife Stadium",lat:40.8135,lon:-74.0745,roof:"open",s:"t"},
+ NYJ:{n:"MetLife Stadium",lat:40.8135,lon:-74.0745,roof:"open",s:"t"},
+ PHI:{n:"Lincoln Financial Field",lat:39.9008,lon:-75.1675,roof:"open",s:"h"},
+ PIT:{n:"Acrisure Stadium",lat:40.4468,lon:-80.0158,roof:"open",s:"g"},
+ SF:{n:"Levi's Stadium",lat:37.4033,lon:-121.9694,roof:"open",s:"g"},
+ SEA:{n:"Lumen Field",lat:47.5952,lon:-122.3316,roof:"open",s:"t"},
+ TB:{n:"Raymond James Stadium",lat:27.9759,lon:-82.5033,roof:"open",s:"g"},
+ TEN:{n:"Nissan Stadium",lat:36.1665,lon:-86.7713,roof:"open",s:"t"},
+ WSH:{n:"Northwest Stadium",lat:38.9076,lon:-76.8645,roof:"open",s:"g"}
 };
 const ROOF = {
  open:{label:"Open air",cls:"",exposed:true,desc:""},
@@ -567,10 +590,15 @@ async function loadStats(){
 }
 async function loadWx(g){
   const v=V[g.home]; if(!v) return;
-  const u=`https://api.open-meteo.com/v1/forecast?latitude=${v.lat}&longitude=${v.lon}&hourly=temperature_2m,precipitation_probability,precipitation,wind_speed_10m,wind_gusts_10m,wind_direction_10m,weather_code&temperature_unit=fahrenheit&wind_speed_unit=mph&precipitation_unit=inch&timezone=UTC&forecast_days=16`;
+  const u=`https://api.open-meteo.com/v1/forecast?latitude=${v.lat}&longitude=${v.lon}&hourly=rain,showers,snowfall,temperature_2m,dew_point_2m,relative_humidity_2m,is_day,precipitation_probability,precipitation,wind_speed_10m,wind_gusts_10m,wind_direction_10m,weather_code&temperature_unit=fahrenheit&wind_speed_unit=mph&precipitation_unit=inch&timezone=UTC&forecast_days=16&past_days=1`;
   const r=await fetch(u); if(!r.ok) throw new Error("Open-Meteo "+r.status);
   const j=await r.json(), h=j.hourly, k0=new Date(g.kickoff).getTime();
   const idx=h.time.map((t,i)=>[new Date(t+"Z").getTime(),i]).filter(([t])=>t>=k0-1800000&&t<k0+3.5*3600000).map(x=>x[1]);
+  {const st=Math.floor(k0/3600000)*3600000,sum=(n,hrs)=>h.time.reduce((a,t,i)=>{const ms=new Date(t+"Z").getTime();return ms>=st-hrs*3600000&&ms<st?a+(h[n]?.[i]||0):a;},0),
+     one=hrs=>({amt:sum("precipitation",hrs),rain:sum("rain",hrs)+sum("showers",hrs),snow:sum("snowfall",hrs)});
+   g.past=h.precipitation&&new Date(h.time[0]+"Z").getTime()<=st-24*3600000?{h6:one(6),h12:one(12),h24:one(24)}:null;}
+  g.hrs=h.time.map((t,i)=>({t:new Date(t+"Z").getTime(),temp:h.temperature_2m[i],pop:h.precipitation_probability[i],wind:h.wind_speed_10m[i],gust:h.wind_gusts_10m[i],cond:WMO(h.weather_code[i]),code:h.weather_code[i],amt:h.precipitation?.[i]||0,snow:h.snowfall?.[i]||0,rain:(h.rain?.[i]||0)+(h.showers?.[i]||0),dew:h.dew_point_2m?.[i],rh:h.relative_humidity_2m?.[i],dir:h.wind_direction_10m?.[i],day:h.is_day?.[i]!==0}))
+    .filter(x=>x.t>=Math.floor(k0/3600000)*3600000-3600000&&x.t<=k0+3*3600000);
   if(!idx.length){g.wx={none:true};return;}
   const col=n=>idx.map(i=>h[n][i]).filter(x=>x!=null);
   g.wx={temp:col("temperature_2m")[0],tempEnd:col("temperature_2m").at(-1),
@@ -675,6 +703,66 @@ function computeFlags(g,roof){
   ];
   return {note:why.length?why.join(" · "):"Mild conditions",items};
 }
+/* Hourly forecast: one hour before kickoff through three hours after */
+const HFOPEN=new Set();
+const hfIcon=(code,day)=>{const sun='<circle cx="12" cy="12" r="4.2" fill="#ffc83d"/><g stroke="#ffc83d" stroke-width="1.8" stroke-linecap="round"><path d="M12 2.5v2.4M12 19.1v2.4M2.5 12h2.4M19.1 12h2.4M5.3 5.3l1.7 1.7M17 17l1.7 1.7M5.3 18.7L7 17M17 7l1.7-1.7"/></g>',
+  moon='<path d="M16.5 15.8A7 7 0 0 1 8.2 7.5a7 7 0 1 0 8.3 8.3z" fill="#c9d3f5"/>',
+  cloud=(c)=>`<path d="M7 18.5h9.5a3.8 3.8 0 0 0 .5-7.6A5.3 5.3 0 0 0 6.8 9.6 4.5 4.5 0 0 0 7 18.5z" fill="${c||"#aeb8d0"}"/>`,
+  drops='<g stroke="#4aa8ff" stroke-width="1.9" stroke-linecap="round"><path d="M8.5 20.5l.8-2M12.5 20.5l.8-2M16.5 20.5l.8-2"/></g>',
+  flakes='<g fill="#e8f1ff"><circle cx="9" cy="20" r="1.2"/><circle cx="13" cy="21" r="1.2"/><circle cx="17" cy="20" r="1.2"/></g>',
+  bolt='<path d="M13 15.5l-2.6 4h2.2l-1 3 3.6-4.6h-2.3z" fill="#ffd23d"/>';
+  let g;const c=code;
+  if(c===0)g=day?sun:moon;
+  else if(c===1||c===2)g=(day?'<g transform="translate(-2.5 -2.5) scale(.8)">'+sun+'</g>':'<g transform="translate(-2.5 -2.5) scale(.8)">'+moon+'</g>')+cloud();
+  else if(c===3)g=cloud();
+  else if(c===45||c===48)g='<g stroke="#aeb8d0" stroke-width="2" stroke-linecap="round"><path d="M4 9h16M6 13h14M4 17h12"/></g>';
+  else if((c>=71&&c<=77)||c===85||c===86)g=cloud("#c3cce0")+flakes;
+  else if(c>=95)g=cloud("#8d98b5")+bolt;
+  else if(c>=51)g=cloud("#8fa0c4")+drops;
+  else g=cloud();
+  return `<svg viewBox="0 0 24 24" width="36" height="36" aria-hidden="true">${g}</svg>`;};
+/* Precipitation type for one hour, from the weather code plus rain/snow amounts (falls back on temperature) */
+const hfPType=x=>{const c=x.code;if([56,57,66,67].includes(c))return "freezing rain";
+  if(x.snow>0&&x.rain>0.002)return "mix";
+  if(x.snow>0||(c>=71&&c<=77)||c===85||c===86)return "snow";
+  if((c>=51&&c<=65)||(c>=80&&c<=82)||c>=95||x.rain>0)return "rain";
+  return x.temp<=32?"snow":"rain";};
+const hfDrop=(fill)=>`<path d="M6 1C6 1 1.5 7 1.5 10.2a4.5 4.5 0 0 0 9 0C10.5 7 6 1 6 1z" fill="${fill}"/>`;
+const hfFlake='<g stroke="#e8f1ff" stroke-width="1.5" stroke-linecap="round"><path d="M6 1.5v11M1.2 4.2l9.6 5.6M10.8 4.2L1.2 9.8"/></g>';
+const hfPIcon=t=>t==="snow"?`<svg class="dr" viewBox="0 0 12 14" width="11" height="12" aria-hidden="true">${hfFlake}</svg>`
+  :t==="mix"?`<svg class="dr" viewBox="0 0 22 16" width="19" height="12" aria-hidden="true"><g>${hfDrop("#4aa8ff")}</g><g transform="translate(10 1.5) scale(.85)">${hfFlake}</g></svg>`
+  :t==="freezing rain"?`<svg class="dr" viewBox="0 0 12 16" width="9" height="12" aria-hidden="true">${hfDrop("#7fe3ff")}<path d="M4 10.5h4M6 8.5v4" stroke="#0c2a3a" stroke-width="1.3" stroke-linecap="round"/></svg>`
+  :`<svg class="dr" viewBox="0 0 12 16" width="9" height="12" aria-hidden="true">${hfDrop("#4aa8ff")}</svg>`;
+const compass=d=>d==null?"":["N","NNE","NE","ENE","E","ESE","SE","SSE","S","SSW","SW","WSW","W","WNW","NW","NNW"][Math.round(d/22.5)%16];
+/* Expected field condition at kickoff, from precipitation that fell before kickoff (modeled estimate).
+   Recent rain counts fully; older rain counts less because the field drains and dries.
+   Weight: last 6 h x1.0, 6-12 h x0.6, 12-24 h x0.3. Surface (V[..].s: g=grass, h=hybrid, t=turf) scales the weighted precip: x1.0, x0.75, x0.3. */
+const fieldCond=g=>{const P=g.past;if(!P)return null;
+  const a6=P.h6.amt,a12=P.h12.amt,a24=(P.h24||P.h12).amt,raw=a6+(a12-a6)*0.6+(a24-a12)*0.3,sv=V[g.home]&&V[g.home].s||"g",SM={g:1,h:0.75,t:0.3}[sv],SN={g:"natural grass",h:"hybrid grass",t:"artificial turf"}[sv],eff=raw*SM;
+  const snow12=P.h12.snow,ko=Math.floor(new Date(g.kickoff).getTime()/3600000)*3600000,hr=(g.hrs||[]).find(x=>x.t===ko),temp=hr?hr.temp:g.wx&&g.wx.temp;
+  let t,cls;
+  if(temp!=null&&temp<=32&&snow12>=0.5){t="Snow-covered";cls="fs";}
+  else if(temp!=null&&temp>32&&snow12>=0.5){t="Slushy";cls="fw";}
+  else if(temp!=null&&temp<=28&&eff>=0.05){t="Icy";cls="fs";}
+  else if(eff<0.02){t=temp!=null&&temp<=25?"Dry, frozen hard":"Dry";cls="fd";}
+  else if(eff<0.10){t="Damp";cls="fm";}
+  else if(eff<0.30){t="Wet";cls="fw";}
+  else if(eff<0.60){t="Soaked";cls="fk";}
+  else{t="Waterlogged";cls="fk";}
+  return {t,cls,why:`Surface: ${SN}. Weighted prior precip ${raw.toFixed(2)}" (6h ${a6.toFixed(2)}", 12h ${a12.toFixed(2)}", 24h ${a24.toFixed(2)}")${temp!=null?`, ${Math.round(temp)}° at kickoff`:""}${SM<1?`; scaled x${SM} for the surface`:""}. Modeled estimate.`};};
+const hfHtml=g=>{const open=HFOPEN.has(String(g.id));
+  let body="";
+  if(open){const h=g.hrs;
+    if(!h||!h.length)body=`<div class="hfp">${mode==="live"?"Hourly forecast not loaded yet":"Hourly forecast available with live data"}</div>`;
+    else{const ko=Math.floor(new Date(g.kickoff).getTime()/3600000)*3600000;
+      const tm=t=>new Date(t).toLocaleTimeString([],{hour:"numeric",minute:"2-digit"}).replace(/\s/g,"").toLowerCase();
+      body=`<div class="hfr">${h.map(x=>`<div class="hc${x.t===ko?" ko":""}" title="${esc(x.cond||"")}"><b class="ht">${tm(x.t)}</b>${x.t===ko?'<i class="kb">Kickoff</i>':'<i class="kb">&nbsp;</i>'}<span class="hi">${hfIcon(x.code,x.day)}</span><span class="hv${x.temp<35?" cold":x.temp>90?" hot":""}">${Math.round(x.temp)}°</span><span class="hs" title="Dew point · relative humidity"><span class="rh">${x.dew==null?"–":Math.round(x.dew)+"°"}</span> · <span class="rh">${x.rh==null?"–":Math.round(x.rh)+"%"}</span></span>${(()=>{const t=hfPType(x);return `<span class="hs hp" title="${esc(t)}">${hfPIcon(t)}${fmtPop(x.pop,5)}</span><span class="hs ha" title="Expected ${t==="snow"?"snowfall":"liquid precipitation"} this hour">${(t==="snow"?x.snow:x.amt).toFixed(2)}&quot;</span>`;})()}<span class="hs">${compass(x.dir)} ${Math.round(x.wind)}${x.gust>x.wind+4?` <small class="gs">g${Math.round(x.gust)}</small>`:""}</span></div>`).join("")}</div>`;}}
+  const v=V[g.home],openAir=(v?v.roof:"open")==="open",P=g.past;
+  const pf=x=>{if(x.amt<0.005&&x.snow<0.001)return "none";const t=x.snow>0.001?(x.rain>0.005?"mix":"snow"):"rain";return `${x.amt.toFixed(2)}"&nbsp;<span class="pic" title="${t==="mix"?"rain/snow":t}">${hfPIcon(t)}</span>`;};
+  const none=x=>x.amt<0.005&&x.snow<0.001,F=fieldCond(g);
+  const fld=F?` | <span class="pi fcn" title="${esc(F.why)}">Exp. Field: <b class="${F.cls}">${F.t}</b></span>`:"";
+  const prior=openAir&&P?`<span class="hpr" title="Precipitation in the 6 hours before kickoff (modeled estimate, liquid equivalent)">${none(P.h6)?`<span class="pi">No precip in last 6 hours</span>`:`<span class="pi">Precip last 6h: ${pf(P.h6)}</span>`}${fld}</span>`:"";
+  return `<div class="hfw"><div class="hfl"><a class="rl hf" href="#" data-id="${esc(g.id)}">hourly forecast ${open?"▴":"▾"}</a>${prior}</div>${body}</div>`;};
 function flagsHtml(f){
   if(!f) return "";
   return `<div class="fchips">${f.items.map(i=>`<span class="fc ${i.lvl}" title="${esc(i.pos+": "+WORD[i.lvl]+" — "+i.why)}"><b>${i.pos}</b><span class="wy">${(i.shorts||[]).map(t=>`<span class="why">${esc(t)}</span>`).join("")}</span><span class="sr"> ${WORD[i.lvl]}</span></span>`).join("")}</div>`;
@@ -722,7 +810,13 @@ const ouOnly=g=>{
   return `<small>${ouHtml(g.ou,isLive(g))}</small>`;
 };
 /* The spread (or, once the game is final, whether the favourite covered) sits on its own line under the O/U. */
-const sprLine=g=>{const t=(isPlayed(g)?coverTx(g):sprTx(g)).replace(/^ · /,"");return t?`<small>${isPlayed(g)?"":"Spread: "}${t}</small>`:"";};
+/* Implied team totals from the pregame over/under and spread: favourite = (total + spread) / 2, underdog = (total - spread) / 2 */
+const impTx=g=>{if(isPlayed(g)||g.ou==null||!g.spr)return "";const T=+g.ou;if(!isFinite(T))return "";
+  const m=/^(\w+)\s+-(\d+(?:\.\d+)?)$/.exec(g.spr);let a,h;
+  if(m){const x=+m[2],fav=(T+x)/2,dog=(T-x)/2;[a,h]=m[1]===g.away?[fav,dog]:[dog,fav];}else if(g.spr==="PK"){a=h=T/2;}else return "";
+  const f=n=>String(+n.toFixed(2));
+  return ` <span class="imp">· Imp: ${esc(g.away)} ${f(a)}, ${esc(g.home)} ${f(h)}</span>`;};
+const sprLine=g=>{const t=(isPlayed(g)?coverTx(g):sprTx(g)).replace(/^ · /,"");return t?`<small>${isPlayed(g)?"":"Spread: "}${t}${impTx(g)}</small>`:"";};
 const ouLine=g=>ouOnly(g)+sprLine(g);
 const tm=(t,r,o,f,res)=>`<div class="tm"><span class="tr"><span>${esc(t)}</span>${oddsBadge(o,f)}</span><span class="rec">${recHtml(r,res)}</span>${stdHtml(t)}</div>`;
 function ptypeOf(g){return g.wx&&g.wx.type?g.wx.type:(mode==="snapshot"||!g.wx?ptypeFromText(g.espnWx):PT_NONE);}
@@ -1123,10 +1217,10 @@ function render(){
     const flags=computeFlags(g,rf), fv=favFlags(g.aml,g.hml);
     out+=`<article class="g${isPlayed(g)?" is-played":isSusp(g)?" is-susp":isLive(g)?" is-live":isPregame(g)?" is-pre":isFuture(g)?" is-fut":""}">
       <div class="m"><div class="mt">${tm(g.away,g.ar,g.aml,fv[0],resOf(g,"a"))}<span class="at">@</span>${tm(g.home,g.hr,g.hml,fv[1],resOf(g,"h"))}</div><small>${(!isPlayed(g)&&!isLive(g))?(d.getDay()===0?esc(fmtShort(d)):`<span class="offday">${esc(fmtShort(d))}</span>`)+" · ":""}${esc(fmtTime(d))}</small>${g.net?`<small>${esc(g.net)}</small>`:""}${ouLine(g)}</div>
-      <div class="st"><div class="v">${esc(v.n)}</div><span class="roof ${R.cls}">${R.label}${roofTBD(g)?" · Roof TBD":""}</span>${(()=>{if(isPlayed(g)||rf==="dome")return"";const t=ptypeOf(g);return t===PT_NONE?"":pBadge(t,rf,g.wx?.pop==null?null:Math.round(g.wx.pop)).replace("class=\"pb","class=\"pb ptb");})()}${(()=>{const c=curWeek>=14&&curWeek===nowWeek&&!isPlayed(g)?[g.away,g.home].filter(t=>couldClinchTop(t,t===g.away?g.home:g.away)):[];return c.length?`<span class="clinchg">Pot. #1 Clinch: ${esc(c.join(", "))}</span>`:"";})()}${(()=>{const c=curWeek>=14&&curWeek===nowWeek&&!isPlayed(g)?[g.away,g.home].filter(t=>couldClinchDivision(t,t===g.away?g.home:g.away)):[];return c.length?`<span class="clinchg">Pot. Clinch: ${esc(c.join(", "))}</span>`:"";})()}${(()=>{const e=curWeek>=14&&curWeek===nowWeek&&!isPlayed(g)?[g.away,g.home].filter(t=>wouldBeEliminated(t,t===g.away?g.home:g.away)):[];return e.length?`<span class="elimg">Elim Game: ${esc(e.join(", "))}</span>`:"";})()}${(()=>{if(!isPlayed(g))return"";const o=gameOutcome(g);return o.top.map(t=>`<span class="clinchg done">Clinched ${esc(STD[t].div.slice(0,3))} #1 Seed: ${esc(t)}</span>`).join("")+o.div.map(t=>`<span class="clinchg done">Clinched ${esc(STD[t].div)}: ${esc(t)}</span>`).join("")+(o.elim.length?`<span class="elimg done">Eliminated: ${esc(o.elim.join(", "))}</span>`:"");})()}${DIV_OF[g.home]&&DIV_OF[g.home]===DIV_OF[g.away]?'<span class="riv">Division Rivals</span>':""}</div>
+      <div class="st"><div class="v">${esc(v.n)}</div><span class="roof ${R.cls}" title="${esc(V[g.home]&&V[g.home].roof==="ret"?roofTip(g):"")}">${R.label}${roofTBD(g)?" · Roof TBD":""}</span>${roofTBD(g)&&roofUrl(g)?` <a class="rl" href="${roofUrl(g)}" target="_blank" rel="noopener" title="Stadium Roof Status (unofficial projection until the roof is announced)">roof info ↗</a>`:""}${(()=>{if(isPlayed(g)||rf==="dome")return"";const t=ptypeOf(g);return t===PT_NONE?"":pBadge(t,rf,g.wx?.pop==null?null:Math.round(g.wx.pop)).replace("class=\"pb","class=\"pb ptb");})()}${(()=>{const c=curWeek>=14&&curWeek===nowWeek&&!isPlayed(g)?[g.away,g.home].filter(t=>couldClinchTop(t,t===g.away?g.home:g.away)):[];return c.length?`<span class="clinchg">Pot. #1 Clinch: ${esc(c.join(", "))}</span>`:"";})()}${(()=>{const c=curWeek>=14&&curWeek===nowWeek&&!isPlayed(g)?[g.away,g.home].filter(t=>couldClinchDivision(t,t===g.away?g.home:g.away)):[];return c.length?`<span class="clinchg">Pot. Clinch: ${esc(c.join(", "))}</span>`:"";})()}${(()=>{const e=curWeek>=14&&curWeek===nowWeek&&!isPlayed(g)?[g.away,g.home].filter(t=>wouldBeEliminated(t,t===g.away?g.home:g.away)):[];return e.length?`<span class="elimg">Elim Game: ${esc(e.join(", "))}</span>`:"";})()}${(()=>{if(!isPlayed(g))return"";const o=gameOutcome(g);return o.top.map(t=>`<span class="clinchg done">Clinched ${esc(STD[t].div.slice(0,3))} #1 Seed: ${esc(t)}</span>`).join("")+o.div.map(t=>`<span class="clinchg done">Clinched ${esc(STD[t].div)}: ${esc(t)}</span>`).join("")+(o.elim.length?`<span class="elimg done">Eliminated: ${esc(o.elim.join(", "))}</span>`:"");})()}${DIV_OF[g.home]&&DIV_OF[g.home]===DIV_OF[g.away]?'<span class="riv">Division Rivals</span>':""}</div>
       <div class="bn${isLive(g)?" lvb":isPregame(g)?" pre":""}">${isLive(g)?'<span>LIVE</span>':isPregame(g)?`<span>PREGAME</span><span>·</span><span>Kickoff in <span class="cd${msToKick(g)<600000?" hot":""}" data-k="${esc(g.kickoff)}">${fmtCd(msToKick(g))}</span></span>`:""}</div>
       <div class="w${isPlayed(g)||isSusp(g)?" solo tall3":isLive(g)?" livep":rf==="dome"?" solo tall3":""}">${wxCells(g,rf)}</div>
-      ${flags&&rf!=="dome"&&!isPlayed(g)&&!isSusp(g)?`<div class="flags" id="f-${esc(g.id)}">${flagsHtml(flags)}</div>`:""}
+      ${flags&&rf!=="dome"&&!isPlayed(g)&&!isSusp(g)?`<div class="flags" id="f-${esc(g.id)}">${hfHtml(g)}${flagsHtml(flags)}</div>`:""}
       <div class="ts">${tstat(g.away)}${tstat(g.home)}${l4Section(g)}</div>
     </article>`;
   }
@@ -1161,6 +1255,26 @@ setInterval(()=>{
   });
   if(again) render();
 },1000);
+/* Roof status checks: once an hour, in the 36 hours before kickoff, for retractable-roof stadiums.
+   Source: ESPN (scoreboard weather text, then the game summary). The Stadium Roof Status site has no public data feed
+   (its /api/ is disallowed in robots.txt and its pages render in the browser), so it is linked on the card instead. */
+const ROOFWIN=36*3600e3,ROOFEVERY=3600e3;
+const ROOFSRS={HOU:"reliant-stadium",ARI:"state-farm-stadium",ATL:"mercedes-benz-stadium",IND:"lucas-oil-stadium",DAL:"att-stadium"};
+const roofUrl=g=>ROOFSRS[g.home]?"https://stadiumroofstatus.com/stadium/"+ROOFSRS[g.home]+"-roof-status":"";
+const roofDue=g=>{if(mode!=="live")return false;const v=V[g.home];if(!v||v.roof!=="ret"||isPlayed(g)||isLive(g)||isSusp(g))return false;
+  const ms=new Date(g.kickoff)-Date.now();return ms>0&&ms<=ROOFWIN&&(!g.roofChk||Date.now()-g.roofChk>=ROOFEVERY);};
+async function roofCheck(g,sb){
+  g.roofChk=Date.now();let txt=(sb&&sb.espnWx)||"";
+  try{const r=await fetch("https://site.api.espn.com/apis/site/v2/sports/football/nfl/summary?event="+g.id);
+    if(r.ok){const j=await r.json();txt+=" | "+(j.gameInfo?.weather?.displayValue||"")+" "+(j.gameInfo?.weather?.condition||"");}}catch(e){}
+  const op=/roof\s*open|open\s*roof/i.test(txt),cl=!op&&/roof\s*closed|closed\s*roof|\bclosed\b|\bdome\b|\bindoors?\b/i.test(txt);
+  if(op||cl){g.roofOpen=op;g.roofClosed=cl;g.roofSrc="ESPN";}
+  render();
+}
+function roofSweep(sbGames){for(const g of games){if(!roofDue(g))continue;roofCheck(g,(sbGames||[]).find(n=>n.id===g.id));}}
+const roofTip=g=>g.roofChk?`Roof last checked ${new Date(g.roofChk).toLocaleTimeString([],{hour:"numeric",minute:"2-digit"})} (ESPN, hourly in the 36 hours before kickoff)${g.roofSrc?"":" - no roof announcement yet"}`:"Roof checked hourly in the 36 hours before kickoff";
+document.addEventListener("click",e=>{const a=e.target.closest&&e.target.closest("a.hf");if(!a)return;e.preventDefault();
+  const id=a.dataset.id;if(HFOPEN.has(id))HFOPEN.delete(id);else HFOPEN.add(id);render();});
 function tick(){
   const anyLive=games.some(g=>isLive(g)),anySusp=games.some(g=>isSusp(g));
   const next=()=>setTimeout(tick,anySusp?10000:anyLive?15000:60000);
@@ -1169,7 +1283,7 @@ function tick(){
     loadSchedule(curWeek).then(r=>{
       r.games.forEach(n=>{const g=games.find(x=>x.id===n.id);
         if(g) Object.assign(g,{state:n.state,susp:n.susp,live:n.live,done:n.done,score:n.score,aml:n.aml,hml:n.hml,ou:(n.state==="pre"||g.ou==null)?n.ou:g.ou,spr:(n.state==="pre"||g.spr==null)?n.spr:g.spr,ar:n.ar,hr:n.hr});});
-      render();
+      roofSweep(r.games);render();
     }).catch(()=>{}).finally(next);
   } else {render();next();}
 }
