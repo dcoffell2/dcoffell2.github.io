@@ -37,6 +37,20 @@ body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-ap
 .hpr b.fd{color:#3ddc84}.hpr b.fm{color:#ffd23d}.hpr b.fw{color:#ff9a1f}.hpr b.fk{color:#ff6b6b}.hpr b.fs{color:#7fc4ff}.hpr .fcn b{font-weight:700}
 
 /* Playoff seeding popout (anchored to the right edge) */
+#dfBox{position:absolute;top:20px;left:0;display:inline-flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line);border-left:4px solid #e0883a;border-radius:10px;padding:3px 12px;cursor:pointer;line-height:1.3;white-space:nowrap}#dfBox b{font-size:12px;letter-spacing:.06em;color:var(--mute)}#dfBox span{font-size:13px;color:var(--ink)}#dfBox:hover{border-color:#f0994a;background:#1b2540}html.m #dfBox{position:static;margin-top:8px;margin-right:8px}
+#dfModal{position:fixed;inset:0;z-index:120;background:rgba(5,8,16,.74);display:flex;align-items:center;justify-content:center;padding:16px}#dfModal[hidden]{display:none}
+#dfModal .bkc{background:#121a2c;border:1px solid #2b3552;border-radius:14px;width:min(700px,96vw);max-height:92vh;overflow:auto;padding:14px 18px 16px;color:#e6ebf7;box-shadow:0 20px 60px rgba(0,0,0,.6)}
+#dfModal .bkh{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}#dfModal h3{margin:0;font-size:17px;letter-spacing:.06em;text-transform:uppercase}#dfModal .bkx{background:none;border:0;color:#aeb8d0;font-size:25px;line-height:1;cursor:pointer;padding:0 2px}
+#dfModal .sub{font-size:12.65px;color:#aeb8d0;margin:2px 0 8px}#dfModal .sub b{color:#ff5a5a}
+#dfModal h4{margin:14px 0 6px;font-size:13.8px;letter-spacing:.08em;color:#9fb4ff;text-transform:uppercase}
+#dfModal .dfr{display:grid;grid-template-columns:36px 44px 64px 64px 52px 92px 1fr;align-items:center;gap:6px;padding:5px 8px;border-radius:7px;font-size:14.95px}#dfModal .dfr:nth-child(odd){background:#172036}
+#dfModal .dfr.hd>span{text-align:center}#dfModal .dfr.hd{font-size:11.5px;letter-spacing:.07em;color:#7f8db3;text-transform:uppercase;background:none}
+#dfModal .pk{font-weight:800;color:#f0b070;text-align:center}#dfModal .pk.pl{color:#7f8db3;font-weight:700;font-size:12.5px}
+#dfModal .tm{font-weight:700}#dfModal .rc{color:#aeb8d0;font-size:13.8px}#dfModal .dv{font-size:12.1px;color:#7f8db3}
+#dfModal .tm{display:block;min-width:0}#dfModal .tm,#dfModal .rc,#dfModal .dv,#dfModal .so{text-align:center}#dfModal .lvs{font-size:12.65px;color:#ffb3b3;white-space:nowrap}#dfModal .lvs.lv{color:#3ddc84}#dfModal .lvs.sp{color:#f2b705}#dfModal .lvs.dn{color:#ff9a9a}#dfModal .lvs.up{color:#9fb4ff}#dfModal .ld{color:#ff5a5a}#dfModal .gi{text-align:right}#dfModal .so{text-align:center;color:#7f8db3;font-size:13.8px}#dfModal .so.t{color:#e6ebf7;font-weight:700}
+#dfModal .mk{font-weight:800;color:#ff6b6b;margin-left:3px}#dfModal .tbm{color:#f2b705;font-weight:800;margin-left:3px;cursor:help}
+#dfModal .dfr.plr{opacity:.78}#dfModal .mv{font-size:12.65px;font-weight:700;text-align:right;white-space:nowrap}#dfModal .mv.u{color:#3ddc84}#dfModal .mv.d{color:#ff6b6b}#dfModal .dfr.o-lv{box-shadow:inset 0 0 0 1.5px #3ddc84}#dfModal .dfr.o-dn{box-shadow:inset 0 0 0 1.5px #ff5a5a}#dfModal .dfr.o-sp{box-shadow:inset 0 0 0 1.5px #f2b705}
+#dfModal .lg{font-size:12.6px;color:#7f8db3;margin-top:10px;line-height:1.5}#dfModal .lg b{color:#aeb8d0}
 #bkBox{position:absolute;top:20px;left:0;display:inline-flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line);border-left:4px solid #1479b8;border-radius:10px;padding:3px 12px;cursor:pointer;line-height:1.3;white-space:nowrap}#bkBox b{font-size:12px;letter-spacing:.06em;color:var(--mute)}#bkBox span{font-size:13px;color:var(--ink)}#bkBox:hover{border-color:#1a8ad2;background:#1b2540}html.m #bkBox{position:static;margin-top:8px}header{position:relative}
 #bkModal{position:fixed;inset:0;z-index:120;background:rgba(5,8,16,.74);display:flex;align-items:center;justify-content:center;padding:16px}#bkModal[hidden]{display:none}
 #bkModal .bkc{background:#121a2c;border:1px solid #2b3552;border-radius:14px;width:min(1100px,96vw);max-height:92vh;overflow:auto;padding:14px 18px 16px;color:#e6ebf7;box-shadow:0 20px 60px rgba(0,0,0,.6)}
@@ -79,6 +93,7 @@ h2{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute
   </div>
 </div>
   <div id="sidecards"><aside id="clinchcard" aria-label="Potential clinch games"></aside><aside id="elimcard" aria-label="Potential eliminations"></aside><aside id="wxcard" aria-label="Likely precipitation"></aside></div></div>
+  <button id="dfBox" type="button" aria-label="Open draft information"><b>DRAFT INFO</b><span>▸</span></button>
   <button id="bkBox" type="button" aria-label="Open playoff information"><b>PLAYOFF INFO</b><span>▸</span></button>
   <div class="banner" id="banner" hidden></div>
 </header>
@@ -1054,6 +1069,8 @@ function bkPlace(){
   const hr=h.getBoundingClientRect(),wr=w.getBoundingClientRect(),last=w.lastElementChild,r=(last?last.getBoundingClientRect():wr).right;
   b.style.top=(t.offsetTop+Math.round((t.offsetHeight-b.offsetHeight)/2))+"px";
   b.style.left=Math.max(0,Math.round(r-hr.left-b.offsetWidth))+"px";
+  const d=document.getElementById("dfBox");
+  if(d){d.style.top=b.style.top;d.style.left=Math.max(0,Math.round(parseFloat(b.style.left)-d.offsetWidth-10))+"px";}
 }
 let _bkq=0;const bkQ=()=>{if(_bkq)return;_bkq=requestAnimationFrame(()=>{_bkq=0;try{bkPlace();}catch(e){}});};addEventListener("resize",bkQ);addEventListener("scroll",bkQ,{passive:true});addEventListener("load",bkQ);
 function bkRender(){
@@ -1067,6 +1084,53 @@ function bkRender(){
   const hdr=`<div class="bkc" role="dialog" aria-label="Playoff Information"><div class="bkh"><h3>Playoff Information</h3><button class="bkx" type="button" aria-label="Close">×</button></div>`;
   {m.innerHTML=hdr+`<div class="sub">${live?`<b>● ${live} game${live>1?"s":""} live.</b> Seeds projected as if live games ended now; outlines: green = live, red = final, yellow = suspended/delayed. ▲▼ = movement from the live scores.`:"No games in progress. Seeds reflect completed games."}</div>`+fullBracketHtml(D)+seedHtml(D,true,true).replace(/^<div class="sub">[\s\S]*?<\/div>/,"")+`</div>`;return;}
 }
+
+/* Draft Info: projected order of the first round (and every round) before trades, per the NFL's draft-order rules.
+   Non-playoff clubs pick first by lowest regular-season win pct; ties go to the club that faced the weaker schedule (lowest combined win pct of all its
+   opponents). Playoff clubs fill the last slots by how far they get, so until the postseason they are listed unnumbered. */
+let DFOPEN=false;
+function draftData(){
+  const D=seedData();if(!D)return null;
+  const build=(rows,seeds)=>{
+    const pct=r=>(r.w+.5*(r.tt||0))/Math.max(1,r.w+r.l+(r.tt||0));
+    const sos=t=>{if(!SEAS.length)return null;let w=0,l=0,x=0;for(const g of (BYT[t]||[])){const o=g.a===t?g.h:g.a,r=rows[o]||STDROWS[o];if(!r)continue;w+=r.w;l+=r.l;x+=r.tt||0;}
+      return w+l+x?(w+.5*x)/(w+l+x):null;};
+    const all=Object.keys(seeds).map(t=>{const r=rows[t]||STDROWS[t]||{w:0,l:0,tt:0},p=seeds[t];
+      return {t,r,pc:pct(r),so:sos(t),pd:r.pd||0,div:p.div||"",po:p.seed<=7};});
+    const cmpD=(a,b)=>(a.pc-b.pc)||((a.so==null||b.so==null)?0:(a.so-b.so))||(a.pd-b.pd);
+    return {non:all.filter(x=>!x.po).sort(cmpD),pl:all.filter(x=>x.po).sort(cmpD)};
+  };
+  const cur=build(D.rows,D.proj),old=build(STDROWS,D.base);
+  const EQ=1e-9,tie=(a,b)=>b&&Math.abs(a.pc-b.pc)<EQ,tb=(a,b)=>b&&tie(a,b)&&a.so!=null&&b.so!=null&&Math.abs(a.so-b.so)<EQ;
+  [cur.non,cur.pl].forEach(L=>L.forEach((x,i)=>{x.tied=tie(x,L[i-1])||tie(x,L[i+1]);x.deep=tb(x,L[i-1])||tb(x,L[i+1]);}));
+  const oi={};[...old.non,...old.pl].forEach((x,i)=>oi[x.t]=i);
+  cur.non.forEach((x,i)=>{x.mv=oi[x.t]!=null?oi[x.t]-i:0;});
+  return {non:cur.non,pl:cur.pl,live:D.live.length};
+}
+function draftHtml(){
+  const D=draftData();if(!D)return `<div class="sub">Standings load with live data.</div>`;
+  const f3=v=>v==null?"—":v.toFixed(3).replace(/^0/,"");
+  const row=(x,pk,cls)=>{const r=x.r,z=gStat(x.t),mv=x.mv||0;
+    return `<div class="dfr${cls||""}${z&&z.k!=="up"?" o-"+z.k:""}" title="${esc(x.div)}"><span class="mv ${mv>0?"u":mv<0?"d":""}">${mv>0?"▲"+mv:mv<0?"▼"+(-mv):""}</span><span class="pk${pk==="PL"?" pl":""}">${pk}</span><span class="tm">${esc(x.t)}${x.deep?'<span class="tbm" title="Same record and strength of schedule: further NFL tiebreakers decide (shown here by point differential)">*</span>':""}</span><span class="rc">${r.w}-${r.l}${r.tt?"-"+r.tt:""}</span><span class="so${x.tied?" t":""}" title="Strength of schedule: combined win pct of all opponents">${f3(x.so)}</span><span class="dv">${esc(x.div)}</span><span class="gi">${sdTag(x.t,true,true)}</span></div>`;};
+  const hd=`<div class="dfr hd"><span></span><span style="text-align:center">Pick</span><span>Team</span><span>Record</span><span>SOS</span><span>Division</span><span></span></div>`;
+  return `<div class="sub">${D.live?`<b>● ${D.live} game${D.live>1?"s":""} live.</b> `:""}Round 1 order if the season ended now${D.live?" (live games counted at their current score)":""}, before any trades or pick swaps. ▲▼ = pick moves up or down the board from the live scores. Outlines: green = live, red = final, yellow = suspended/delayed.</div>`+
+    `<h4>Non-playoff teams · picks 1–${D.non.length}</h4>`+hd+D.non.map((x,i)=>row(x,i+1)).join("")+
+    `<h4>Playoff teams · picks ${D.non.length+1}–32</h4>`+hd+D.pl.map(x=>row(x,"PL"," plr")).join("")+
+    `<div class="lg"><b>How the order works.</b> The 18 clubs that miss the playoffs pick first, lowest regular-season winning percentage first.<br>`+
+    `Tied clubs: the club that faced the weaker schedule (lowest combined win pct of its opponents, <b>SOS</b>) picks first. SOS is bold wherever teams are tied on record.<br>`+
+    `Playoff clubs fill the last 14 slots by how far they advance: wild-card losers 19–24, divisional losers 25–28, conference-final losers 29–30, Super Bowl loser 31, champion 32. Within a group, regular-season win pct (not seed) decides, then SOS. Until the postseason, they're listed unnumbered (PL).<br>`+
+    `Still tied after SOS: division/conference tiebreakers, or for different conferences head-to-head, common games (min. 4), strength of victory, combined points ranking, net points, net touchdowns, coin toss. <b>*</b> = tied on record and SOS, so shown by point differential for now.<br>`+
+    `Playoff field is projected from the current seeding (seeds 1–7 per conference), so teams can still change slots. Later rounds repeat this order, except clubs tied through every step alternate positions round to round; compensatory picks are added at the end of rounds 3–7.</div>`;
+}
+function dfRender(){
+  let m=document.getElementById("dfModal");
+  if(!m){m=document.createElement("div");m.id="dfModal";m.hidden=true;document.body.appendChild(m);
+    m.addEventListener("click",e=>{if(e.target===m||e.target.closest(".bkx")){DFOPEN=false;dfRender();}});
+    addEventListener("keydown",e=>{if(e.key==="Escape"&&DFOPEN){DFOPEN=false;dfRender();}});
+    const b=document.getElementById("dfBox");if(b)b.addEventListener("click",()=>{DFOPEN=true;dfRender();});}
+  m.hidden=!DFOPEN;if(!DFOPEN)return;
+  m.innerHTML=`<div class="bkc" role="dialog" aria-label="Draft Information"><div class="bkh"><h3>Draft Information</h3><button class="bkx" type="button" aria-label="Close">×</button></div>`+draftHtml()+`</div>`;
+}
 /* Indoor chip matches the height of the hourly forecast chips in the same grid row. */
 function indcFit(){document.querySelectorAll(".indc").forEach(el=>{const art=el.closest("article.g");if(!art)return;const top=art.getBoundingClientRect().top;
   let h=0;document.querySelectorAll("#board article.g").forEach(o=>{if(Math.abs(o.getBoundingClientRect().top-top)>3)return;o.querySelectorAll(".hfr .hc").forEach(c=>{h=Math.max(h,c.offsetHeight);});});
@@ -1078,7 +1142,7 @@ function eqChips(){
 }
 /* Desktop: pin the whole info bar while the cards scroll, but only when it takes up no more than 40% of the window. */
 function stickyFit(){const hd=document.querySelector("header");if(!hd)return;hd.classList.remove("stk");if(document.documentElement.classList.contains("m"))return;hd.classList.add("stk");const sp=hd.offsetHeight;hd.classList.remove("stk");if(hd.offsetHeight<=innerHeight*0.4)hd.classList.add("stk");}
-{const _render=render;render=function(){_render.apply(this,arguments);try{eqChips();stickyFit();indcFit();}catch(e){}try{bkRender();}catch(e){}try{bkPlace();}catch(e){}};}
+{const _render=render;render=function(){_render.apply(this,arguments);try{eqChips();stickyFit();indcFit();}catch(e){}try{bkRender();}catch(e){}try{dfRender();}catch(e){}try{bkPlace();}catch(e){}};}
 addEventListener("resize",()=>{try{eqChips();stickyFit();}catch(e){}});
 /* Remember each retractable-roof game's roof status once the game has begun (the roof is decided by then), so a reload shows it right away
    instead of the open-air precip chip until RotoWire has been checked again. Kept in this browser's localStorage for 10 days. */
