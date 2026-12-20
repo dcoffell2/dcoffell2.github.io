@@ -138,7 +138,7 @@ h2{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute
 .tr{display:flex;align-items:center;gap:6px}
 .ob.fav{background:#067a31}.ob.dog{background:#c62828}
 .ts{grid-column:1/-1;align-self:end;width:100%;display:grid;grid-template-columns:1fr 1fr;gap:8px;text-align:center;border-top:1px solid var(--line);padding-top:10px}
-.ts .k{font-size:11px;color:var(--mute);text-transform:uppercase;letter-spacing:.05em}
+.ts.nostat{border-top:0;padding-top:0}.ts .k{font-size:11px;color:var(--mute);text-transform:uppercase;letter-spacing:.05em}
 .ts .n{font-size:15px;font-weight:600}
 .ts .yd{font-size:10.5px;color:var(--mute);white-space:nowrap}.ts .yd b{font-size:12.5px;color:var(--ink);font-weight:600}
 .ts .rk{display:inline-block;font-size:10px;font-weight:700;line-height:1.35;padding:0 5px;border-radius:99px;margin:0 2px;top:-1px;vertical-align:baseline;position:relative;background:#e0b000;color:#000}
@@ -1453,7 +1453,7 @@ function render(){
       ${isLive(g)?`<div class="lvw">`:""}<div class="bn${isLive(g)?(approach(g)?" lvb ap":" lvb"):isPregame(g)?" pre":""}">${isLive(g)?`<span>LIVE</span>${(()=>{const a=approach(g);return a?`<span class="apb ${a==="Snow"?"sn":"rn"}">${a} approaching</span>`:"";})()}`:isPregame(g)?`<span>PREGAME</span><span>·</span><span>Kickoff in <span class="cd${msToKick(g)<600000?" hot":""}" data-k="${esc(g.kickoff)}">${fmtCd(msToKick(g))}</span></span>`:""}</div>${isLive(g)?`${rf!=="dome"?hfHtml(g,true):`<div class="hfw"><div class="hfl"><span class="rl indr" data-id="${esc(g.id)}">Indoors - no forecast needed.</span></div></div>${HFOPEN.has(String(g.id))?`<div class="indc" data-id="${esc(g.id)}">Indoors — climate controlled</div>`:""}`}</div>`:""}
       <div class="w${isPlayed(g)||isSusp(g)?" solo tall3":isLive(g)?" livep":rf==="dome"?" solo domew":""}">${wxCells(g,rf)}</div>
       ${flags&&rf!=="dome"&&!isPlayed(g)&&!isSusp(g)?`<div class="flags" id="f-${esc(g.id)}">${hfHtml(g)}${flagsHtml(flags)}</div>`:rf==="dome"&&!isPlayed(g)&&!isSusp(g)&&!isLive(g)?`<div class="flags"><div class="hfw"><div class="hfl"><span class="rl indr">Indoors - no forecast needed.</span><span class="hpr">${closed?"Roof closed":"Domed stadium"} - field <b class="pr">Pristine</b></span></div></div><div class="fchips"><span class="fc dm">No positional advantage/disadvantage.</span></div></div>`:""}
-      <div class="ts">${tstat(g.away)}${tstat(g.home)}${l4Section(g)}</div>
+      <div class="ts${isLive(g)?" nostat":""}">${isLive(g)?"":tstat(g.away)+tstat(g.home)}${l4Section(g)}</div>
     </article>`;
   }
   $("board").innerHTML=out||"<p class='status'>No games match.</p>";
