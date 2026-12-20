@@ -46,16 +46,17 @@ html.sdpad:not(.m) body{padding-right:var(--sdw)}#sdTab{position:fixed;right:0;t
 #sdTab:hover{background:#1a8ad2}#sdTab .lv{display:inline-block;width:8px;height:8px;border-radius:50%;background:#ff5a5a;margin-bottom:6px;animation:livepulse 1.2s ease-in-out infinite}
 #sdPanel{position:fixed;top:0;bottom:0;right:0;width:min(425px,94vw);z-index:95;background:#121a2b;border-left:1px solid #2b3552;box-shadow:-6px 0 24px #000a;transform:translateX(105%);transition:transform .22s ease;overflow-y:auto;padding:14px 14px 24px;color:#e6ebf7}
 #sdPanel.open{transform:none}
-#sdPanel .sh{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-bottom:4px}#sdPanel h3{margin:0;font-size:17.25px;letter-spacing:.04em;text-transform:uppercase}
-#sdPanel .sx{background:none;border:0;color:#aeb8d0;font-size:25px;line-height:1;cursor:pointer;padding:0 2px}
-#sdPanel .sub{font-size:12.65px;color:#aeb8d0;margin-bottom:10px}#sdPanel .sub b{color:#ff8a8a}
-#sdPanel h4{margin:14px 0 6px;font-size:13.8px;letter-spacing:.08em;color:#9fb4ff;text-transform:uppercase}
-#sdPanel .sdr{display:grid;grid-template-columns:23px 51px 55px 1fr auto;align-items:center;gap:6px;padding:5px 6px;border-radius:7px;font-size:14.95px}
-#sdPanel .sdr:nth-child(odd){background:#172036}#sdPanel .sdr.cut{border-top:2px dashed #3a4a73}
-#sdPanel .sn{font-weight:800;color:#8fa3d8;text-align:center}#sdPanel .st2{font-weight:700}#sdPanel .rc{color:#aeb8d0;font-size:13.8px}
-#sdPanel .dv{font-size:12.1px;color:#7f8db3}#sdPanel .mk{font-weight:800;color:#f2b705;margin-left:3px}#sdPanel .mk.e{color:#ff6b6b}
-#sdPanel .mv{font-size:12.65px;font-weight:700;text-align:right;white-space:nowrap}#sdPanel .mv.u{color:#3ddc84}#sdPanel .mv.d{color:#ff6b6b}
-#sdPanel{transition:transform .22s ease,width .2s ease}#sdPanel.wide{width:min(560px,97vw)}#sdPanel .svt{display:flex;gap:6px;margin:6px 0 10px}#sdPanel .sv{background:#1b2540;color:#aeb8d0;border:1px solid #2b3552;border-radius:99px;padding:4px 14px;font-size:13px;font-weight:700;cursor:pointer}#sdPanel .sv.on{background:#1479b8;color:#fff;border-color:#1479b8}#sdPanel .sdbr{width:100%;height:auto;display:block;margin:4px 0 1px}#sdPanel .sdr.fo,#sdPanel .sdr.fo:nth-child(odd){background:transparent}#sdPanel .sdr.fo{grid-template-columns:36px 23px 51px 55px;width:max-content;min-width:0}#sdPanel .fto{font-size:12.5px;letter-spacing:.06em;text-transform:uppercase;color:#7f8db3;margin:6px 0 4px}#sdPanel .gd{color:#f2b705}#sdPanel .gn{color:#3ddc84}#sdPanel .bl{color:#5aa9ff}#sdPanel .sn.gd,#sdPanel .sn.gn{font-weight:900}#sdPanel .sdr.ls{grid-template-columns:36px 23px 51px 55px 1fr auto}#sdPanel .sdr.ls.cut{border-top:0;margin-top:10px;position:relative}#sdPanel .sdr.ls.cut::before{content:'';position:absolute;left:0;right:0;top:-6px;border-top:2px dashed #3a4a73}#sdPanel .sdr.ls.cut8::before{border-top-color:#ff5a5a}#sdPanel .sdr.ls .mv{text-align:center}#sdPanel .sdr.ls .gi{text-align:right;white-space:nowrap}#sdPanel .lvs{font-size:12.65px;color:#ffb3b3;white-space:nowrap}#sdPanel .lvs.lv{color:#3ddc84}#sdPanel .ld{color:#ff5a5a}#sdPanel .lvs.sp{color:#f2b705}#sdPanel .lvs.dn{color:#ff9a9a}#sdPanel .lvs.up{color:#9fb4ff}#sdPanel .sdr.o-lv{box-shadow:inset 0 0 0 1.5px #3ddc84}#sdPanel .sdr.o-dn{box-shadow:inset 0 0 0 1.5px #ff5a5a}#sdPanel .sdr.o-sp{box-shadow:inset 0 0 0 1.5px #f2b705}#sdPanel .lg{font-size:12.6px;color:#7f8db3;margin-top:14px;line-height:1.5}
+#sdPanel .sh,#bkModal .sh{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-bottom:4px}#sdPanel h3,#bkModal h3{margin:0;font-size:17.25px;letter-spacing:.04em;text-transform:uppercase}
+#sdPanel .sx,#bkModal .sx{background:none;border:0;color:#aeb8d0;font-size:25px;line-height:1;cursor:pointer;padding:0 2px}
+#sdPanel .sub,#bkModal .sub{font-size:12.65px;color:#aeb8d0;margin-bottom:10px}#sdPanel .sub b,#bkModal .sub b{color:#ff8a8a}
+#sdPanel h4,#bkModal h4{margin:14px 0 6px;font-size:13.8px;letter-spacing:.08em;color:#9fb4ff;text-transform:uppercase}
+#sdPanel .sdr,#bkModal .sdr{display:grid;grid-template-columns:23px 51px 55px 1fr auto;align-items:center;gap:6px;padding:5px 6px;border-radius:7px;font-size:14.95px}
+#sdPanel .sdr:nth-child(odd),#bkModal .sdr:nth-child(odd){background:#172036}#sdPanel .sdr.cut,#bkModal .sdr.cut{border-top:2px dashed #3a4a73}
+#sdPanel .sn,#bkModal .sn{font-weight:800;color:#8fa3d8;text-align:center}#sdPanel .st2,#bkModal .st2{font-weight:700}#sdPanel .rc,#bkModal .rc{color:#aeb8d0;font-size:13.8px}
+#sdPanel .dv,#bkModal .dv{font-size:12.1px;color:#7f8db3}#sdPanel .mk,#bkModal .mk{font-weight:800;color:#f2b705;margin-left:3px}#sdPanel .mk.e,#bkModal .mk.e{color:#ff6b6b}
+#sdPanel .mv,#bkModal .mv{font-size:12.65px;font-weight:700;text-align:right;white-space:nowrap}#sdPanel .mv.u,#bkModal .mv.u{color:#3ddc84}#sdPanel .mv.d,#bkModal .mv.d{color:#ff6b6b}
+#sdPanel{transition:transform .22s ease,width .2s ease}#sdPanel.wide{width:min(560px,97vw)}#sdPanel .svt,#bkModal .svt{display:flex;gap:6px;margin:6px 0 10px}#sdPanel .sv,#bkModal .sv{background:#1b2540;color:#aeb8d0;border:1px solid #2b3552;border-radius:99px;padding:4px 14px;font-size:13px;font-weight:700;cursor:pointer}#sdPanel .sv.on,#bkModal .sv.on{background:#1479b8;color:#fff;border-color:#1479b8}#sdPanel .sdbr,#bkModal .sdbr{width:100%;height:auto;display:block;margin:4px 0 1px}#sdPanel .sdr.fo,#sdPanel .sdr.fo:nth-child(odd),#bkModal .sdr.fo,#bkModal .sdr.fo:nth-child(odd){background:transparent}#sdPanel .sdr.fo,#bkModal .sdr.fo{grid-template-columns:36px 23px 51px 55px;width:max-content;min-width:0}#sdPanel .fto,#bkModal .fto{font-size:12.5px;letter-spacing:.06em;text-transform:uppercase;color:#7f8db3;margin:6px 0 4px}#sdPanel .gd,#bkModal .gd{color:#f2b705}#sdPanel .gn,#bkModal .gn{color:#3ddc84}#sdPanel .bl,#bkModal .bl{color:#5aa9ff}#sdPanel .sn.gd,#sdPanel .sn.gn,#bkModal .sn.gd,#bkModal .sn.gn{font-weight:900}#sdPanel .sdr.ls,#bkModal .sdr.ls{grid-template-columns:36px 23px 51px 55px 1fr auto}#sdPanel .sdr.ls.cut,#bkModal .sdr.ls.cut{border-top:0;margin-top:10px;position:relative}#sdPanel .sdr.ls.cut::before,#bkModal .sdr.ls.cut::before{content:'';position:absolute;left:0;right:0;top:-6px;border-top:2px dashed #3a4a73}#sdPanel .sdr.ls.cut8::before,#bkModal .sdr.ls.cut8::before{border-top-color:#ff5a5a}#sdPanel .sdr.ls .mv,#bkModal .sdr.ls .mv{text-align:center}#sdPanel .sdr.ls .gi,#bkModal .sdr.ls .gi{text-align:right;white-space:nowrap}#sdPanel .lvs,#bkModal .lvs{font-size:12.65px;color:#ffb3b3;white-space:nowrap}#sdPanel .lvs.lv,#bkModal .lvs.lv{color:#3ddc84}#sdPanel .ld,#bkModal .ld{color:#ff5a5a}#sdPanel .lvs.sp,#bkModal .lvs.sp{color:#f2b705}#sdPanel .lvs.dn,#bkModal .lvs.dn{color:#ff9a9a}#sdPanel .lvs.up,#bkModal .lvs.up{color:#9fb4ff}#sdPanel .sdr.o-lv,#bkModal .sdr.o-lv{box-shadow:inset 0 0 0 1.5px #3ddc84}#sdPanel .sdr.o-dn,#bkModal .sdr.o-dn{box-shadow:inset 0 0 0 1.5px #ff5a5a}#sdPanel .sdr.o-sp,#bkModal .sdr.o-sp{box-shadow:inset 0 0 0 1.5px #f2b705}#sdPanel .lg,#bkModal .lg{font-size:12.6px;color:#7f8db3;margin-top:14px;line-height:1.5}
+#bkModal .sub b{color:#ff5a5a}#sdPanel .sdr.fo.nomv,#bkModal .sdr.fo.nomv{grid-template-columns:23px 51px 55px}#bkModal .sdcol h4{text-align:center}#bkModal .bkout .r{text-align:right}#bkModal .bkout .r .sdr.fo{margin-left:auto}#bkModal .svt{margin:6px 0 8px}#bkModal .sdcols{display:grid;grid-template-columns:1fr 1fr;gap:0 32px}#bkModal .sdcol h4:first-child{margin-top:6px}#bkModal .bkout{display:grid;grid-template-columns:1fr 1fr;gap:0 32px;margin-top:2px}#sdPanel .sdcols{display:block}#sdPanel .sdcol{display:block}
 </style>
 </head>
 <body>
@@ -987,7 +988,7 @@ function sdTag(t,full){
   if(z.k==="dn")return `<span class="lvs dn">FINAL ${z.sc}</span>`;
   return `<span class="lvs up">${esc(z.ko)}</span>`;
 }
-function seedHtml(D){
+function seedHtml(D,cols){
   if(!D)return `<div class="sub">Standings load with live data.</div>`;
   const {live,base,proj,rows}=D,rec=t=>{const r=rows[t]||STDROWS[t];return r?`${r.w}-${r.l}${r.tt?"-"+r.tt:""}`:"";};
   const lvOf=t=>live.find(g=>g.away===t||g.home===t),LK=seedLocks();
@@ -997,7 +998,8 @@ function seedHtml(D){
       const zs=gStat(t),cc=o.top?"gd":o.champ?"gn":o.clinch?"bl":"",lk=LK[t]===p.seed&&p.seed<=7,mark=o.elim?'<span class="mk e" title="Eliminated">e</span>':"";
       const sc=g?(g.away===t?`${g.score.a}–${g.score.h}`:`${g.score.h}–${g.score.a}`):"";
       return `<div class="sdr ls${p.seed===5||p.seed===8?" cut":""}${p.seed===8?" cut8":""}${zs&&zs.k!=="up"?" o-"+zs.k:""}" title="${esc(p.div)}"><span class="mv ${mv>0?"u":mv<0?"d":""}">${mv>0?"▲"+mv:mv<0?"▼"+(-mv):""}</span><span class="sn${lk?(p.seed===1?" gd":" gn"):""}" title="${lk?"Seed locked in":""}">${p.seed}</span><span class="st2 ${cc}">${esc(t)}${mark}</span><span class="rc ${cc}">${rec(t)}</span><span class="dv">${p.seed<=4?esc(p.div.slice(4)):p.seed<=7?"WC":""}</span><span class="gi">${sdTag(t,true)}</span></div>`;}).join("");};
-  return `<div class="sub">${live.length?`<b>● ${live.length} game${live.length>1?"s":""} live.</b> Seeds shown as if every live game ended right now. ▲▼ = movement from the live scores.`:"No games in progress. Seeds reflect completed games."}</div>${sec("AFC")}${sec("NFC")}<div class="lg"><b class="gd">Gold</b> clinched #1 seed · <b class="gn">Green</b> clinched division · <b class="bl">Blue</b> clinched playoff berth · <b class="mk e">e</b> eliminated. A <b class="gn">green</b> (or <b class="gd">gold</b> for #1) seed number means that exact seed is locked in. <br>Row outline: <b class="gn">green</b> live, <b style="color:#ff5a5a">red</b> final, <b class="gd">yellow</b> suspended/delayed. Colors use completed games only. Seeds 1–4 are division leaders; dashed lines mark the wild-card and playoff cut lines. Tiebreakers follow the NFL order where the schedule data allows.</div>`;
+  const html=`<div class="sub">${live.length?`<b>● ${live.length} game${live.length>1?"s":""} live.</b> Seeds shown as if every live game ended right now. ▲▼ = movement from the live scores.`:"No games in progress. Seeds reflect completed games."}</div>${cols?`<div class="sdcols"><div class="sdcol">${sec("AFC")}</div><div class="sdcol">${sec("NFC")}</div></div>`:sec("AFC")+sec("NFC")}<div class="lg"><b class="gd">Gold</b> clinched #1 seed · <b class="gn">Green</b> clinched division · <b class="bl">Blue</b> clinched playoff berth · <b class="mk e">e</b> eliminated. A <b class="gn">green</b> (or <b class="gd">gold</b> for #1) seed number means that exact seed is locked in. <br>Row outline: <b class="gn">green</b> live, <b style="color:#ff5a5a">red</b> final, <b class="gd">yellow</b> suspended/delayed. Colors use completed games only. Seeds 1–4 are division leaders; dashed lines mark the wild-card and playoff cut lines. Tiebreakers follow the NFL order where the schedule data allows.</div>`;
+  return cols?html.replace(/(<div class="lg">[\s\S]*)/,m=>m.replace(/\. ?<br>/g,".<br>").replace(/\. (?=[A-Z<])/g,".<br>").replace("only.<br>Seeds","only. Seeds").replace("lines.<br>Tiebreakers","lines. Tiebreakers")):html;
 }
 
 /* Shared pieces for drawing playoff brackets (team slots, matchup pairs, connector lines). */
@@ -1019,6 +1021,18 @@ function bkKit(D){
   const path=d=>`<path d="${d}" stroke="${LN}" stroke-width="1.5" fill="none"/>`;
   return {rec,slot,match,path,bySeed,SW,SH,G,LN};
 }
+/* Bubble teams for one conference: seeds 8-10 that are not eliminated (empty string when there are none). */
+function bkOut(D,c,named){
+  const {live,base,proj,rows}=D,{rec,bySeed}=bkKit(D);
+
+    const o=bySeed(c,8,10),ts=[8,9,10].map(n=>o[n]).filter(t=>t&&!(STD[t]||{}).elim);
+    if(!ts.length)return "";
+    const mvOf=t=>base[t]&&proj[t]?base[t].seed-proj[t].seed:0,anyMv=ts.some(t=>mvOf(t)!==0);
+    return `<div class="fto">${named?c+" bubble teams":"Bubble teams"}</div>`+ts.map(t=>{const p=proj[t],e=STD[t]||{},mv=base[t]?base[t].seed-p.seed:0,g=live.find(x=>x.away===t||x.home===t),
+      sc=g?(g.away===t?`${g.score.a}–${g.score.h}`:`${g.score.h}–${g.score.a}`):"";
+      const zs=gStat(t);
+      return `<div class="sdr fo${anyMv?"":" nomv"}${zs&&zs.k!=="up"?" o-"+zs.k:""}" title="${esc(p.div+sdTip(t))}">${anyMv?`<span class="mv ${mv>0?"u":mv<0?"d":""}">${mv>0?"▲"+mv:mv<0?"▼"+(-mv):""}</span>`:""}<span class="sn">${p.seed}</span><span class="st2">${esc(t)}${e.elim?'<span class="mk e" title="Eliminated">e</span>':""}</span><span class="rc">${rec(t)}</span></div>`;}).join("");
+}
 /* Bracket view: one bracket per conference (stacked), seeds 1-7 drawn as the NFL playoff bracket, with the first three out (seeds 8-10) listed under each. */
 function bracketHtml(D){
   if(!D)return `<div class="sub">Standings load with live data.</div>`;
@@ -1038,20 +1052,14 @@ function bracketHtml(D){
     o+=path(`M${R(1)} ${dy[0]}H${m1}V${cy-G/2-SH/2}H${L(2)}`)+path(`M${R(1)} ${dy[1]}H${m1}V${cy+G/2+SH/2}H${L(2)}`);
     o+=match(L(2),cy,null,null,"Divisional winner","Divisional winner");
     return `<svg class="sdbr" viewBox="0 0 496 360" role="img" aria-label="${c} playoff bracket">${o}</svg>`;};
-  const outList=c=>{
-    const o=bySeed(c,8,10),ts=[8,9,10].map(n=>o[n]).filter(t=>t&&!(STD[t]||{}).elim);
-    if(!ts.length)return "";
-    return `<div class="fto">Bubble teams</div>`+ts.map(t=>{const p=proj[t],e=STD[t]||{},mv=base[t]?base[t].seed-p.seed:0,g=live.find(x=>x.away===t||x.home===t),
-      sc=g?(g.away===t?`${g.score.a}–${g.score.h}`:`${g.score.h}–${g.score.a}`):"";
-      const zs=gStat(t);
-      return `<div class="sdr fo${zs&&zs.k!=="up"?" o-"+zs.k:""}" title="${esc(p.div+sdTip(t))}"><span class="mv ${mv>0?"u":mv<0?"d":""}">${mv>0?"▲"+mv:mv<0?"▼"+(-mv):""}</span><span class="sn">${p.seed}</span><span class="st2">${esc(t)}${e.elim?'<span class="mk e" title="Eliminated">e</span>':""}</span><span class="rc">${rec(t)}</span></div>`;}).join("");};
+  const outList=c=>bkOut(D,c);
   return `<div class="sub">${live.length?`<b>● ${live.length} game${live.length>1?"s":""} live.</b> Seeds projected as if live games ended now; outlines: green = live, red = final, yellow = suspended/delayed.`:"No games in progress. Seeds reflect completed games."}</div>`+
     ["AFC","NFC"].map(c=>`<h4>${c}</h4>${bracket(c)}${outList(c)}`).join("")+
     `<div class="lg"><b class="gd">Gold</b> clinched #1 seed · <b class="gn">Green</b> clinched division · <b class="bl">Blue</b> clinched berth. Outline: <b class="gn">green</b> live, <b style="color:#ff5a5a">red</b> final, <b class="gd">yellow</b> suspended/delayed. A <b class="gn">green</b> (<b class="gd">gold</b> for #1) seed number means that seed is locked in. Rounds after the wild card are reseeded, so only the #1 seed's bye is known now.</div>`;
 }
 
 /* Full playoff bracket: AFC on the left, NFC mirrored on the right, Super Bowl in the middle. Opens from the box at the top of the page. */
-let BKOPEN=false;
+let BKOPEN=false,BKVIEW="bracket";
 function fullBracketHtml(D){
   if(!D)return `<div class="sub">Standings load with live data.</div>`;
   const {slot,match,path,bySeed,SW,SH,G,LN}=bkKit(D);
@@ -1092,14 +1100,17 @@ let _bkq=0;const bkQ=()=>{if(_bkq)return;_bkq=requestAnimationFrame(()=>{_bkq=0;
 function bkRender(){
   let m=document.getElementById("bkModal");
   if(!m){m=document.createElement("div");m.id="bkModal";m.hidden=true;document.body.appendChild(m);
-    m.addEventListener("click",e=>{if(e.target===m||e.target.closest(".bkx")){BKOPEN=false;bkRender();}});
+    m.addEventListener("click",e=>{if(e.target===m||e.target.closest(".bkx")){BKOPEN=false;bkRender();return;}const v=e.target.closest(".sv");if(v){BKVIEW=v.dataset.v;bkRender();}});
     addEventListener("keydown",e=>{if(e.key==="Escape"&&BKOPEN){BKOPEN=false;bkRender();}});
     const b=document.getElementById("bkBox");if(b)b.addEventListener("click",()=>{BKOPEN=true;bkRender();});}
   m.hidden=!BKOPEN;if(!BKOPEN)return;
   const D=seedData(),live=D?D.live.length:0;
-  m.innerHTML=`<div class="bkc" role="dialog" aria-label="Playoff bracket"><div class="bkh"><h3>Playoff bracket</h3><button class="bkx" type="button" aria-label="Close">×</button></div>`+
+  const hdr=`<div class="bkc" role="dialog" aria-label="Playoff bracket"><div class="bkh"><h3>${BKVIEW==="list"?"Playoff seeding":"Playoff bracket"}</h3><button class="bkx" type="button" aria-label="Close">×</button></div><div class="svt"><button class="sv${BKVIEW==="list"?" on":""}" data-v="list" type="button">List</button><button class="sv${BKVIEW==="bracket"?" on":""}" data-v="bracket" type="button">Bracket</button></div>`;
+  if(BKVIEW==="list"){m.innerHTML=hdr+seedHtml(D,true)+`</div>`;return;}
+  m.innerHTML=hdr+
     `<div class="sub">${live?`<b>● ${live} game${live>1?"s":""} live.</b> Seeds projected as if live games ended now; outlines: green = live, red = final, yellow = suspended/delayed.`:"No games in progress. Seeds reflect completed games."}</div>`+fullBracketHtml(D)+
-    `<div class="lg"><b class="gd">Gold</b> clinched #1 seed · <b class="gn">Green</b> clinched division · <b class="bl">Blue</b> clinched berth. A <b class="gn">green</b> (<b class="gd">gold</b> for #1) seed number means that seed is locked in. Rounds after the wild card are reseeded, so only the #1 seed's bye is known now.</div></div>`;
+    (D?`<div class="bkout"><div>${bkOut(D,"AFC",true)}</div><div class="r">${bkOut(D,"NFC",true)}</div></div>`:"")+
+    `<div class="lg"><b class="gd">Gold</b> clinched #1 seed · <b class="gn">Green</b> clinched division · <b class="bl">Blue</b> clinched berth.<br>A <b class="gn">green</b> (<b class="gd">gold</b> for #1) seed number means that seed is locked in.<br>Rounds after the wild card are reseeded, so only the #1 seed's bye is known now.</div></div>`;
 }
 function seedRender(){
   let tab=document.getElementById("sdTab"),pan=document.getElementById("sdPanel");
