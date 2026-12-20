@@ -35,6 +35,22 @@ body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-ap
 .hs .gs{font-size:9px;color:#aeb8d0;opacity:.95}
 .hpr .pic{display:inline-flex;vertical-align:-2px}.hpr .pic .dr{margin:0}
 .hpr b.fd{color:#3ddc84}.hpr b.fm{color:#ffd23d}.hpr b.fw{color:#ff9a1f}.hpr b.fk{color:#ff6b6b}.hpr b.fs{color:#7fc4ff}.hpr .fcn b{font-weight:700}
+
+/* Playoff seeding popout (anchored to the right edge) */
+#sdTab{position:fixed;right:0;top:42%;z-index:90;background:#1479b8;color:#fff;border:0;border-radius:10px 0 0 10px;padding:12px 7px;font-weight:700;font-size:12px;line-height:1;font-family:inherit;letter-spacing:.08em;writing-mode:vertical-rl;cursor:pointer;box-shadow:-2px 2px 10px #0006}
+#sdTab:hover{background:#1a8ad2}#sdTab .lv{display:inline-block;width:8px;height:8px;border-radius:50%;background:#ff5a5a;margin-bottom:6px;animation:livepulse 1.2s ease-in-out infinite}
+#sdPanel{position:fixed;top:0;bottom:0;right:0;width:min(370px,94vw);z-index:95;background:#121a2b;border-left:1px solid #2b3552;box-shadow:-6px 0 24px #000a;transform:translateX(105%);transition:transform .22s ease;overflow-y:auto;padding:14px 14px 24px;color:#e6ebf7}
+#sdPanel.open{transform:none}
+#sdPanel .sh{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-bottom:4px}#sdPanel h3{margin:0;font-size:15px;letter-spacing:.04em;text-transform:uppercase}
+#sdPanel .sx{background:none;border:0;color:#aeb8d0;font-size:22px;line-height:1;cursor:pointer;padding:0 2px}
+#sdPanel .sub{font-size:11px;color:#aeb8d0;margin-bottom:10px}#sdPanel .sub b{color:#ff8a8a}
+#sdPanel h4{margin:14px 0 6px;font-size:12px;letter-spacing:.08em;color:#9fb4ff;text-transform:uppercase}
+#sdPanel .sdr{display:grid;grid-template-columns:20px 44px 48px 1fr auto;align-items:center;gap:6px;padding:5px 6px;border-radius:7px;font-size:13px}
+#sdPanel .sdr:nth-child(odd){background:#172036}#sdPanel .sdr.cut{border-top:2px dashed #3a4a73}
+#sdPanel .sn{font-weight:800;color:#8fa3d8;text-align:center}#sdPanel .st2{font-weight:700}#sdPanel .rc{color:#aeb8d0;font-size:12px}
+#sdPanel .dv{font-size:10.5px;color:#7f8db3}#sdPanel .mk{font-weight:800;color:#f2b705;margin-left:3px}#sdPanel .mk.e{color:#ff6b6b}
+#sdPanel .mv{font-size:11px;font-weight:700;text-align:right;white-space:nowrap}#sdPanel .mv.u{color:#3ddc84}#sdPanel .mv.d{color:#ff6b6b}
+#sdPanel .lvs{font-size:11px;color:#ffb3b3;white-space:nowrap}#sdPanel .lg{font-size:10.5px;color:#7f8db3;margin-top:14px;line-height:1.5}
 </style>
 </head>
 <body>
@@ -911,6 +927,51 @@ const tstat=t=>{const x=TS[t],r=x&&RK[t],ok=YDS[t]&&r&&r.py;
   return `<div class="tg">${row("k",`<b class="tmn">${esc(t)}</b>`+" · offense","defense")}${x?row("yd","Pts/G: <b>"+x.pf.toFixed(1)+"</b>"+rk(r.pf),"<b>"+x.pa.toFixed(1)+"</b>"+rk(r.pa)):row("yd","—","—")}${ok?row("yd","PassYd/G: "+yp(YDS[t][3],r.pe),yp(YDS[t][0],r.py),"Passing yards "+gain)+row("yd","RushYd/G: "+yp(YDS[t][4],r.re),yp(YDS[t][1],r.ru),"Rushing yards "+gain):row("yd","&nbsp;","&nbsp;")+row("yd","&nbsp;","&nbsp;")}</div>`;};
 let RK={};
 /* Keep the position chips one height across a row of cards: the tallest chip row (extra weather reasons) sets it for the whole row. */
+
+/* ===== Playoff seeding popout: projected seeds if every live game ended right now ===== */
+let SEEDOPEN=false;
+function seedData(){
+  if(!Object.keys(STD).length||!Object.keys(STDROWS).length)return null;
+  const live=games.filter(g=>(isLive(g)||isSusp(g))&&!isPlayed(g)&&g.score&&STDROWS[g.away]&&STDROWS[g.home]);
+  const mk=rs=>{const r2={};for(const t in rs){r2[t]={...rs[t]};delete r2[t].seed;}return r2;};
+  const kr=STDROWS,ko=OUT;let base=STD,proj=STD,rows=STDROWS;
+  if(live.length){
+    const r0=mk(kr),r2=mk(kr),es=[];
+    for(const g of live){const as=g.score.a,hs=g.score.h;
+      for(const [t,pf,pa] of [[g.away,as,hs],[g.home,hs,as]]){const r=r2[t];if(pf>pa)r.w++;else if(pf<pa)r.l++;else r.tt++;r.pd=(r.pd||0)+(pf-pa);}
+      const e=SEAS.find(x=>!x.done&&x.a===g.away&&x.h===g.home&&x.w===curWeek);if(e){e.as=as;e.hs=hs;e.done=true;es.push(e);}}
+    try{base=standingsInfo(r0);
+      /* standingsInfo estimates seeds from records; the two runs use the same method so arrows only show live-game movement */
+      if(es.length)setSeason(SEAS);proj=standingsInfo(r2);rows=r2;}
+    catch(e){proj=STD;base=STD;rows=kr;}
+    finally{es.forEach(e=>{e.done=false;delete e.as;delete e.hs;});if(es.length)setSeason(SEAS);STDROWS=kr;OUT=ko;}
+  }
+  return {live,base,proj,rows};
+}
+function seedHtml(){
+  const D=seedData();if(!D)return `<div class="sub">Standings load with live data.</div>`;
+  const {live,base,proj,rows}=D,rec=t=>{const r=rows[t]||STDROWS[t];return r?`${r.w}-${r.l}${r.tt?"-"+r.tt:""}`:"";};
+  const lvOf=t=>live.find(g=>g.away===t||g.home===t);
+  const sec=conf=>{
+    const ts=Object.keys(proj).filter(t=>(proj[t].div||"").startsWith(conf)).sort((a,b)=>proj[a].seed-proj[b].seed).slice(0,10);
+    return `<h4>${conf}</h4>`+ts.map(t=>{const p=proj[t],o=STD[t]||{},mv=base[t]?base[t].seed-p.seed:0,g=lvOf(t);
+      const mark=o.top?'<span class="mk" title="Clinched #1 seed">z</span>':o.champ?'<span class="mk" title="Clinched division">y</span>':o.clinch?'<span class="mk" title="Clinched playoff berth">x</span>':o.elim?'<span class="mk e" title="Eliminated">e</span>':"";
+      const sc=g?(g.away===t?`${g.score.a}–${g.score.h}`:`${g.score.h}–${g.score.a}`):"";
+      return `<div class="sdr${p.seed===5||p.seed===8?" cut":""}" title="${esc(p.div)}"><span class="sn">${p.seed}</span><span class="st2">${esc(t)}${mark}</span><span class="rc">${rec(t)}</span><span class="dv">${p.seed<=4?esc(p.div.slice(4)):p.seed<=7?"Wild card":""}${g?` <span class="lvs">● LIVE ${sc}</span>`:""}</span><span class="mv ${mv>0?"u":mv<0?"d":""}">${mv>0?"▲"+mv:mv<0?"▼"+(-mv):""}</span></div>`;}).join("");};
+  return `<div class="sub">${live.length?`<b>● ${live.length} game${live.length>1?"s":""} live.</b> Seeds shown as if every live game ended right now. ▲▼ = movement from the live scores.`:"No games in progress. Seeds reflect completed games."}</div>${sec("AFC")}${sec("NFC")}<div class="lg"><b class="mk">z</b> clinched #1 seed · <b class="mk">y</b> clinched division · <b class="mk">x</b> clinched berth · <b class="mk e">e</b> eliminated (these marks use completed games only). Seeds 1–4 are division leaders; dashed lines mark the wild-card and playoff cut lines. Tiebreakers follow the NFL order where the schedule data allows.</div>`;
+}
+function seedRender(){
+  let tab=document.getElementById("sdTab"),pan=document.getElementById("sdPanel");
+  if(!tab){tab=document.createElement("button");tab.id="sdTab";tab.type="button";document.body.appendChild(tab);
+    pan=document.createElement("aside");pan.id="sdPanel";pan.setAttribute("aria-label","Playoff seeding");document.body.appendChild(pan);
+    const tg=()=>{SEEDOPEN=!SEEDOPEN;seedRender();};tab.addEventListener("click",tg);
+    pan.addEventListener("click",e=>{if(e.target.closest(".sx"))tg();});
+    addEventListener("keydown",e=>{if(e.key==="Escape"&&SEEDOPEN){SEEDOPEN=false;seedRender();}});}
+  const anyLive=games.some(g=>(isLive(g)||isSusp(g))&&!isPlayed(g));
+  tab.innerHTML=(anyLive?'<span class="lv"></span> ':"")+(SEEDOPEN?"HIDE SEEDING":"PLAYOFF SEEDING");
+  pan.classList.toggle("open",SEEDOPEN);
+  if(SEEDOPEN){const keep=pan.scrollTop;pan.innerHTML=`<div class="sh"><h3>Playoff seeding</h3><button class="sx" type="button" aria-label="Close">×</button></div>`+seedHtml();pan.scrollTop=keep;}
+}
 /* Indoor chip matches the height of the hourly forecast chips in the same grid row. */
 function indcFit(){document.querySelectorAll(".indc").forEach(el=>{const art=el.closest("article.g");if(!art)return;const top=art.getBoundingClientRect().top;
   let h=0;document.querySelectorAll("#board article.g").forEach(o=>{if(Math.abs(o.getBoundingClientRect().top-top)>3)return;o.querySelectorAll(".hfr .hc").forEach(c=>{h=Math.max(h,c.offsetHeight);});});
@@ -922,7 +983,7 @@ function eqChips(){
 }
 /* Desktop: pin the whole info bar while the cards scroll, but only when it takes up no more than 40% of the window. */
 function stickyFit(){const hd=document.querySelector("header");if(!hd)return;hd.classList.remove("stk");if(document.documentElement.classList.contains("m"))return;hd.classList.add("stk");const sp=hd.offsetHeight;hd.classList.remove("stk");if(hd.offsetHeight<=innerHeight*0.4)hd.classList.add("stk");}
-{const _render=render;render=function(){_render.apply(this,arguments);try{eqChips();stickyFit();indcFit();}catch(e){}};}
+{const _render=render;render=function(){_render.apply(this,arguments);try{eqChips();stickyFit();indcFit();}catch(e){}try{seedRender();}catch(e){}};}
 addEventListener("resize",()=>{try{eqChips();stickyFit();}catch(e){}});
 /* Mobile: once the clinch/elimination/precip cards have scrolled away, a button in the pinned bar drops them back down as a panel. */
 (function(){
