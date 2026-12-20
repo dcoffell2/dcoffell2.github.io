@@ -1274,7 +1274,12 @@ async function roofCheck(g,sb){
 function roofSweep(sbGames){for(const g of games){if(!roofDue(g))continue;roofCheck(g,(sbGames||[]).find(n=>n.id===g.id));}}
 const roofTip=g=>g.roofChk?`Roof last checked ${new Date(g.roofChk).toLocaleTimeString([],{hour:"numeric",minute:"2-digit"})} (ESPN, hourly in the 36 hours before kickoff)${g.roofSrc?"":" - no roof announcement yet"}`:"Roof checked hourly in the 36 hours before kickoff";
 document.addEventListener("click",e=>{const a=e.target.closest&&e.target.closest("a.hf");if(!a)return;e.preventDefault();
-  const id=a.dataset.id;if(HFOPEN.has(id))HFOPEN.delete(id);else HFOPEN.add(id);render();});
+  const id=a.dataset.id,open=!HFOPEN.has(id),art=a.closest("article.g");
+  /* open or close the hourly forecast on every card in the same grid row together */
+  const ids=[id];if(art){const top=art.getBoundingClientRect().top;
+    document.querySelectorAll("#board article.g").forEach(o=>{if(o===art||Math.abs(o.getBoundingClientRect().top-top)>3)return;
+      const oa=o.querySelector("a.hf");if(oa)ids.push(oa.dataset.id);});}
+  ids.forEach(i=>{if(open)HFOPEN.add(i);else HFOPEN.delete(i);});render();});
 function tick(){
   const anyLive=games.some(g=>isLive(g)),anySusp=games.some(g=>isSusp(g));
   const next=()=>setTimeout(tick,anySusp?10000:anyLive?15000:60000);
