@@ -1236,12 +1236,12 @@ function render(){
   let out="",sepDone=false;
   for(const g of list){
     if(isPlayed(g)&&!sepDone){sepDone=true;if(out)out+=`<div class="rowsep" aria-hidden="true"></div>`;}
-    const d=new Date(g.kickoff), v=V[g.home]||{n:g.venueName||"Unknown venue",roof:g.espnIndoor?"dome":"open"}, closed=(v.roof==="ret"||v.roof==="can")&&!!g.roofClosed,rf=closed?"dome":v.roof,R=closed?{...ROOF.dome,label:"Roof closed"}:ROOF[v.roof];
+    const d=new Date(g.kickoff), v=V[g.home]||{n:g.venueName||"Unknown venue",roof:g.espnIndoor?"dome":"open"}, closed=(v.roof==="ret"||v.roof==="can")&&!!g.roofClosed,rf=closed?"dome":v.roof,R=closed?{...ROOF.dome,label:"Roof CLOSED"}:(v.roof==="ret"&&g.roofOpen)?{...ROOF.ret,cls:"dome"}:ROOF[v.roof];
     const flags=computeFlags(g,rf), fv=favFlags(g.aml,g.hml);
     out+=`<article class="g${isPlayed(g)?" is-played":isSusp(g)?" is-susp":isLive(g)?" is-live":isPregame(g)?" is-pre":isFuture(g)?" is-fut":""}">
       <div class="m"><div class="mt">${tm(g.away,g.ar,g.aml,fv[0],resOf(g,"a"))}<span class="at">@</span>${tm(g.home,g.hr,g.hml,fv[1],resOf(g,"h"))}</div><small>${(!isPlayed(g)&&!isLive(g))?(d.getDay()===0?esc(fmtShort(d)):`<span class="offday">${esc(fmtShort(d))}</span>`)+" · ":""}${esc(fmtTime(d))}</small>${g.net?`<small>${esc(g.net)}</small>`:""}${ouLine(g)}</div>
       <div class="st"><div class="v">${esc(v.n)}</div>${V[g.home]&&V[g.home].roof==="ret"&&!roofTBD(g)&&!g.roofOpen&&!g.roofClosed?"":`<span class="roof ${R.cls}" title="${esc(V[g.home]&&V[g.home].roof==="ret"?roofTip(g)+(roofTBD(g)&&roofProj(g)?"\n"+roofProjWhy(g):""):"")}">${(()=>{if(!(V[g.home]&&V[g.home].roof==="ret")||closed)return R.label;
-      if(g.roofOpen)return "Roof open";
+      if(g.roofOpen)return "Roof OPEN";
       if(!roofTBD(g))return "Roof status unknown";
       const pj=roofProj(g);return pj?`Roof Proj. <b class="pj ${pj==="open"?"o":"c"}">${pj==="open"?"Open":"Closed"}</b>`:"Roof TBD";})()}</span>`}${roofTBD(g)&&roofUrl(g)?` <a class="rl" href="${roofUrl(g)}" target="_blank" rel="noopener" title="Stadium Roof Status (unofficial projection until the roof is announced)">roof info ↗</a>`:""}${(()=>{if(isPlayed(g)||rf==="dome")return"";const t=ptypeOf(g);return t===PT_NONE?"":pBadge(t,rf,g.wx?.pop==null?null:Math.round(g.wx.pop)).replace("class=\"pb","class=\"pb ptb");})()}${(()=>{const c=curWeek>=14&&curWeek===nowWeek&&pre(g)?[g.away,g.home].filter(t=>couldClinchTop(t,t===g.away?g.home:g.away)):[];return c.length?`<span class="clinchg">Pot. #1 Clinch: ${esc(c.join(", "))}</span>`:"";})()}${(()=>{const c=curWeek>=14&&curWeek===nowWeek&&pre(g)?[g.away,g.home].filter(t=>couldClinchDivision(t,t===g.away?g.home:g.away)):[];return c.length?`<span class="clinchg">Pot. Clinch: ${esc(c.join(", "))}</span>`:"";})()}${(()=>{const e=curWeek>=14&&curWeek===nowWeek&&pre(g)?[g.away,g.home].filter(t=>wouldBeEliminated(t,t===g.away?g.home:g.away)):[];return e.length?`<span class="elimg">Elim Game: ${esc(e.join(", "))}</span>`:"";})()}${(()=>{if(!isPlayed(g)||!stdIn(g))return"";const o=gameOutcome(g);return o.top.map(t=>`<span class="clinchg done">Clinched ${esc(STD[t].div.slice(0,3))} #1 Seed: ${esc(t)}</span>`).join("")+o.div.map(t=>`<span class="clinchg done">Clinched ${esc(STD[t].div)}: ${esc(t)}</span>`).join("")+(o.elim.length?`<span class="elimg done">Eliminated: ${esc(o.elim.join(", "))}</span>`:"");})()}${DIV_OF[g.home]&&DIV_OF[g.home]===DIV_OF[g.away]?'<span class="riv">Division Rivals</span>':""}</div>
       <div class="bn${isLive(g)?(approach(g)?" lvb ap":" lvb"):isPregame(g)?" pre":""}">${isLive(g)?`<span>LIVE</span>${(()=>{const a=approach(g);return a?`<span class="apb ${a==="Snow"?"sn":"rn"}">${a} approaching</span>`:"";})()}`:isPregame(g)?`<span>PREGAME</span><span>·</span><span>Kickoff in <span class="cd${msToKick(g)<600000?" hot":""}" data-k="${esc(g.kickoff)}">${fmtCd(msToKick(g))}</span></span>`:""}</div>
@@ -1291,8 +1291,39 @@ const ROOFSRS={HOU:"reliant-stadium",ARI:"state-farm-stadium",ATL:"mercedes-benz
 const roofUrl=g=>ROOFSRS[g.home]?"https://stadiumroofstatus.com/stadium/"+ROOFSRS[g.home]+"-roof-status":"";
 const roofDue=g=>{if(mode!=="live")return false;const v=V[g.home];if(!v||v.roof!=="ret"||isPlayed(g)||isLive(g)||isSusp(g))return false;
   const ms=new Date(g.kickoff)-Date.now();return ms>0&&ms<=ROOFWIN&&(!g.roofChk||Date.now()-g.roofChk>=roofEvery(ms)-20e3);};
+/* RotoWire (primary roof source). Its page has no CORS headers, so it is read through the public allorigins relay (only the public page URL is sent).
+   Each game card is matched by its team links (…-hou); roof wording is taken only from sentences that say "roof" (its "Domed Stadium" label is also used for open retractables, so it is ignored). */
+let RW={at:0,doc:null};
+async function rwDoc(){
+  if(RW.doc&&Date.now()-RW.at<60e3)return RW.doc;
+  try{const c=new AbortController(),to=setTimeout(()=>c.abort(),12e3);
+    const r=await fetch("https://api.allorigins.win/raw?url="+encodeURIComponent("https://www.rotowire.com/football/weather.php"),{signal:c.signal});clearTimeout(to);
+    if(!r.ok)return RW.doc;const t=await r.text();if(t.length<5000)return RW.doc;
+    RW={at:Date.now(),doc:new DOMParser().parseFromString(t,"text/html")};}catch(e){}
+  return RW.doc;
+}
+function rwRoof(doc,g){
+  if(!doc)return null;
+  const hs="-"+g.home.toLowerCase(),as="-"+g.away.toLowerCase();
+  for(const a of doc.querySelectorAll('a[href*="/football/team/"]')){
+    const h=a.getAttribute("href")||"";if(!h.endsWith(hs))continue;
+    let card=a.closest(".weather-box");if(!card){card=a;for(let i=0;i<8&&card.parentElement;i++){card=card.parentElement;if(card.querySelectorAll('a[href*="/football/team/"]').length>=2&&/weather|forecast/i.test(card.textContent))break;}}
+    const links=[...card.querySelectorAll('a[href*="/football/team/"]')].map(x=>x.getAttribute("href")||"");
+    if(links.length<2||!links.some(x=>x.endsWith(as)))continue;
+    const sents=card.textContent.replace(/\s+/g," ").split(/(?<=[.!?])\s+/).filter(x=>/\broof\b/i.test(x));
+    for(const x of sents){
+      if(/\b(roof|dome)\b[^.]{0,60}\b(closed|shut)\b|\bclosed\b[^.]{0,20}\broof\b/i.test(x)&&!/\bnot\b[^.]{0,15}\bclosed\b/i.test(x))return"closed";
+      if(/\broof\b[^.]{0,80}\bopen\b|\bopen\b[^.]{0,20}\broof\b/i.test(x)&&!/\bnot\b[^.]{0,15}\bopen\b/i.test(x))return"open";
+    }
+    return null;
+  }
+  return null;
+}
 async function roofCheck(g,sb){
-  g.roofChk=Date.now();let txt=(sb&&sb.espnWx)||"";
+  g.roofChk=Date.now();
+  const rw=rwRoof(await rwDoc(),g);
+  if(rw){g.roofOpen=rw==="open";g.roofClosed=rw==="closed";g.roofSrc="RotoWire";render();return;}
+  let txt=(sb&&sb.espnWx)||"";
   try{const r=await fetch("https://site.api.espn.com/apis/site/v2/sports/football/nfl/summary?event="+g.id);
     if(r.ok){const j=await r.json();txt+=" | "+(j.gameInfo?.weather?.displayValue||"")+" "+(j.gameInfo?.weather?.condition||"");}}catch(e){}
   const op=/roof\s*open|open\s*roof/i.test(txt),cl=!op&&/roof\s*closed|closed\s*roof|\bclosed\b|\bdome\b|\bindoors?\b/i.test(txt);
@@ -1300,7 +1331,7 @@ async function roofCheck(g,sb){
   render();
 }
 function roofSweep(sbGames){for(const g of games){if(!roofDue(g))continue;roofCheck(g,(sbGames||[]).find(n=>n.id===g.id));}}
-const roofTip=g=>g.roofChk?`Roof last checked ${new Date(g.roofChk).toLocaleTimeString([],{hour:"numeric",minute:"2-digit"})} (ESPN; hourly out to 36 h, every 30 min inside 6 h, 15 min inside 4 h, 5 min inside 1.5 h)${g.roofSrc?"":" - no roof announcement yet"}`:"Roof checked hourly in the 36 hours before kickoff, more often as kickoff nears";
+const roofTip=g=>g.roofChk?`Roof last checked ${new Date(g.roofChk).toLocaleTimeString([],{hour:"numeric",minute:"2-digit"})} (${g.roofSrc||"RotoWire, then ESPN"}; hourly out to 36 h, every 30 min inside 6 h, 15 min inside 4 h, 5 min inside 1.5 h)${g.roofSrc?"":" - no roof announcement yet"}`:"Roof checked hourly in the 36 hours before kickoff, more often as kickoff nears";
 document.addEventListener("click",e=>{const a=e.target.closest&&e.target.closest("a.hf");if(!a)return;e.preventDefault();
   const id=a.dataset.id,open=!HFOPEN.has(id),art=a.closest("article.g");
   /* open or close the hourly forecast on every card in the same grid row together */
