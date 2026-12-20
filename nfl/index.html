@@ -50,7 +50,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-ap
 #sdPanel .sn{font-weight:800;color:#8fa3d8;text-align:center}#sdPanel .st2{font-weight:700}#sdPanel .rc{color:#aeb8d0;font-size:13.8px}
 #sdPanel .dv{font-size:12.1px;color:#7f8db3}#sdPanel .mk{font-weight:800;color:#f2b705;margin-left:3px}#sdPanel .mk.e{color:#ff6b6b}
 #sdPanel .mv{font-size:12.65px;font-weight:700;text-align:right;white-space:nowrap}#sdPanel .mv.u{color:#3ddc84}#sdPanel .mv.d{color:#ff6b6b}
-#sdPanel{transition:transform .22s ease,width .2s ease}#sdPanel.wide{width:min(560px,97vw)}#sdPanel .svt{display:flex;gap:6px;margin:6px 0 10px}#sdPanel .sv{background:#1b2540;color:#aeb8d0;border:1px solid #2b3552;border-radius:99px;padding:4px 14px;font-size:13px;font-weight:700;cursor:pointer}#sdPanel .sv.on{background:#1479b8;color:#fff;border-color:#1479b8}#sdPanel .sdbr{width:100%;height:auto;display:block;margin:4px 0 6px}#sdPanel .sdr.fo,#sdPanel .sdr.fo:nth-child(odd){background:transparent}#sdPanel .fto{font-size:12.5px;letter-spacing:.06em;text-transform:uppercase;color:#7f8db3;margin:6px 0 4px}#sdPanel .gd{color:#f2b705}#sdPanel .gn{color:#3ddc84}#sdPanel .bl{color:#5aa9ff}#sdPanel .sn.gd,#sdPanel .sn.gn{font-weight:900}#sdPanel .lvs{font-size:12.65px;color:#ffb3b3;white-space:nowrap}#sdPanel .lg{font-size:12.6px;color:#7f8db3;margin-top:14px;line-height:1.5}
+#sdPanel{transition:transform .22s ease,width .2s ease}#sdPanel.wide{width:min(560px,97vw)}#sdPanel .svt{display:flex;gap:6px;margin:6px 0 10px}#sdPanel .sv{background:#1b2540;color:#aeb8d0;border:1px solid #2b3552;border-radius:99px;padding:4px 14px;font-size:13px;font-weight:700;cursor:pointer}#sdPanel .sv.on{background:#1479b8;color:#fff;border-color:#1479b8}#sdPanel .sdbr{width:100%;height:auto;display:block;margin:4px 0 6px}#sdPanel .sdr.fo,#sdPanel .sdr.fo:nth-child(odd){background:transparent}#sdPanel .sdr.fo{grid-template-columns:36px 23px 51px 55px;width:max-content;min-width:0}#sdPanel .fto{font-size:12.5px;letter-spacing:.06em;text-transform:uppercase;color:#7f8db3;margin:6px 0 4px}#sdPanel .gd{color:#f2b705}#sdPanel .gn{color:#3ddc84}#sdPanel .bl{color:#5aa9ff}#sdPanel .sn.gd,#sdPanel .sn.gn{font-weight:900}#sdPanel .sdr.ls{grid-template-columns:36px 23px 51px 55px 1fr auto}#sdPanel .sdr.ls.cut{border-top:0;margin-top:10px;position:relative}#sdPanel .sdr.ls.cut::before{content:'';position:absolute;left:0;right:0;top:-6px;border-top:2px dashed #3a4a73}#sdPanel .sdr.ls.cut8::before{border-top-color:#ff5a5a}#sdPanel .sdr.ls .mv{text-align:center}#sdPanel .sdr.ls .gi{text-align:right;white-space:nowrap}#sdPanel .lvs{font-size:12.65px;color:#ffb3b3;white-space:nowrap}#sdPanel .lvs.lv{color:#3ddc84}#sdPanel .lvs.sp{color:#f2b705}#sdPanel .lvs.dn{color:#ff9a9a}#sdPanel .lvs.up{color:#9fb4ff}#sdPanel .sdr.o-lv{box-shadow:inset 0 0 0 1.5px #3ddc84}#sdPanel .sdr.o-dn{box-shadow:inset 0 0 0 1.5px #ff5a5a}#sdPanel .sdr.o-sp{box-shadow:inset 0 0 0 1.5px #f2b705}#sdPanel .lg{font-size:12.6px;color:#7f8db3;margin-top:14px;line-height:1.5}
 </style>
 </head>
 <body>
@@ -960,6 +960,27 @@ function seedLocks(){
   }}catch(e){}
   return L;
 }
+/* Status of a team's game this week: live (green), completed (red), suspended/delayed (yellow), or upcoming (no outline). */
+const SDC={lv:"#3ddc84",dn:"#ff5a5a",sp:"#f2b705"};
+function gStat(t){
+  const g=(typeof games!=="undefined"?games:[]).find(x=>x.away===t||x.home===t);if(!g)return null;
+  const k=isSusp(g)?"sp":isPlayed(g)?"dn":isLive(g)?"lv":"up",a=g.away===t,S=g.score;
+  const sc=S&&S.a!=null&&S.h!=null?(a?`${S.a}–${S.h}`:`${S.h}–${S.a}`):"";
+  const d=new Date(g.kickoff),ko=d.toLocaleDateString(undefined,{weekday:"short"})+" "+d.toLocaleTimeString(undefined,{hour:"numeric",minute:"2-digit"});
+  return {k,sc,ko,g};
+}
+function sdTip(t){
+  const z=gStat(t);if(!z)return "";const g=z.g,S=g.score,has=S&&S.a!=null&&S.h!=null,m=`${g.away} ${has?S.a:""} @ ${g.home} ${has?S.h:""}`.replace(/\s+/g," ");
+  return z.k==="lv"?` · LIVE: ${m}`:z.k==="sp"?` · SUSPENDED: ${m}`:z.k==="dn"?` · FINAL: ${m}`:` · Kickoff ${z.ko}`;
+}
+function sdTag(t,full){
+  const z=gStat(t);if(!z)return "";
+  if(z.k==="lv")return `<span class="lvs lv">● LIVE ${z.sc}</span>`;
+  if(z.k==="sp")return `<span class="lvs sp">● SUSPENDED ${z.sc}</span>`;
+  if(!full)return "";
+  if(z.k==="dn")return `<span class="lvs dn">FINAL ${z.sc}</span>`;
+  return `<span class="lvs up">${esc(z.ko)}</span>`;
+}
 function seedHtml(D){
   if(!D)return `<div class="sub">Standings load with live data.</div>`;
   const {live,base,proj,rows}=D,rec=t=>{const r=rows[t]||STDROWS[t];return r?`${r.w}-${r.l}${r.tt?"-"+r.tt:""}`:"";};
@@ -967,10 +988,10 @@ function seedHtml(D){
   const sec=conf=>{
     const ts=Object.keys(proj).filter(t=>(proj[t].div||"").startsWith(conf)).sort((a,b)=>proj[a].seed-proj[b].seed).slice(0,10);
     return `<h4>${conf}</h4>`+ts.map(t=>{const p=proj[t],o=STD[t]||{},mv=base[t]?base[t].seed-p.seed:0,g=lvOf(t);
-      const cc=o.top?"gd":o.champ?"gn":o.clinch?"bl":"",lk=LK[t]===p.seed&&p.seed<=7,mark=o.elim?'<span class="mk e" title="Eliminated">e</span>':"";
+      const zs=gStat(t),cc=o.top?"gd":o.champ?"gn":o.clinch?"bl":"",lk=LK[t]===p.seed&&p.seed<=7,mark=o.elim?'<span class="mk e" title="Eliminated">e</span>':"";
       const sc=g?(g.away===t?`${g.score.a}–${g.score.h}`:`${g.score.h}–${g.score.a}`):"";
-      return `<div class="sdr${p.seed===5||p.seed===8?" cut":""}" title="${esc(p.div)}"><span class="sn${lk?(p.seed===1?" gd":" gn"):""}" title="${lk?"Seed locked in":""}">${p.seed}</span><span class="st2 ${cc}">${esc(t)}${mark}</span><span class="rc ${cc}">${rec(t)}</span><span class="dv">${p.seed<=4?esc(p.div.slice(4)):p.seed<=7?"Wild card":""}${g?` <span class="lvs">● LIVE ${sc}</span>`:""}</span><span class="mv ${mv>0?"u":mv<0?"d":""}">${mv>0?"▲"+mv:mv<0?"▼"+(-mv):""}</span></div>`;}).join("");};
-  return `<div class="sub">${live.length?`<b>● ${live.length} game${live.length>1?"s":""} live.</b> Seeds shown as if every live game ended right now. ▲▼ = movement from the live scores.`:"No games in progress. Seeds reflect completed games."}</div>${sec("AFC")}${sec("NFC")}<div class="lg"><b class="gd">Gold</b> clinched #1 seed · <b class="gn">Green</b> clinched division · <b class="bl">Blue</b> clinched playoff berth · <b class="mk e">e</b> eliminated. A <b class="gn">green</b> (or <b class="gd">gold</b> for #1) seed number means that exact seed is locked in. Colors use completed games only. Seeds 1–4 are division leaders; dashed lines mark the wild-card and playoff cut lines. Tiebreakers follow the NFL order where the schedule data allows.</div>`;
+      return `<div class="sdr ls${p.seed===5||p.seed===8?" cut":""}${p.seed===8?" cut8":""}${zs&&zs.k!=="up"?" o-"+zs.k:""}" title="${esc(p.div)}"><span class="mv ${mv>0?"u":mv<0?"d":""}">${mv>0?"▲"+mv:mv<0?"▼"+(-mv):""}</span><span class="sn${lk?(p.seed===1?" gd":" gn"):""}" title="${lk?"Seed locked in":""}">${p.seed}</span><span class="st2 ${cc}">${esc(t)}${mark}</span><span class="rc ${cc}">${rec(t)}</span><span class="dv">${p.seed<=4?esc(p.div.slice(4)):p.seed<=7?"WC":""}</span><span class="gi">${sdTag(t,true)}</span></div>`;}).join("");};
+  return `<div class="sub">${live.length?`<b>● ${live.length} game${live.length>1?"s":""} live.</b> Seeds shown as if every live game ended right now. ▲▼ = movement from the live scores.`:"No games in progress. Seeds reflect completed games."}</div>${sec("AFC")}${sec("NFC")}<div class="lg"><b class="gd">Gold</b> clinched #1 seed · <b class="gn">Green</b> clinched division · <b class="bl">Blue</b> clinched playoff berth · <b class="mk e">e</b> eliminated. A <b class="gn">green</b> (or <b class="gd">gold</b> for #1) seed number means that exact seed is locked in. Row outline: <b class="gn">green</b> live, <b style="color:#ff5a5a">red</b> final, <b class="gd">yellow</b> suspended/delayed. Colors use completed games only. Seeds 1–4 are division leaders; dashed lines mark the wild-card and playoff cut lines. Tiebreakers follow the NFL order where the schedule data allows.</div>`;
 }
 
 /* Bracket view: one bracket per conference (stacked), seeds 1-7 drawn as the NFL playoff bracket, with the first three out (seeds 8-10) listed under each. */
@@ -984,11 +1005,11 @@ function bracketHtml(D){
   const SW=112,SH=30,G=2,CX=i=>2+i*190,LN="#3a4a73";
   const slot=(x,y,t,txt)=>{
     if(!t)return `<rect x="${x}" y="${y}" width="${SW}" height="${SH}" rx="6" fill="#0f1626" stroke="#2b3552" stroke-dasharray="3 3"/><text x="${x+SW/2}" y="${y+19}" text-anchor="middle" font-size="11" fill="#7f8db3" font-style="italic">${esc(txt||"TBD")}</text>`;
-    const p=proj[t],c=ccOf(t),cc=COL[c||"df"],lk=LK[t]===p.seed&&p.seed<=7,lg=live.find(g=>g.away===t||g.home===t);
-    return `<g><title>${esc(t)} · ${esc(p.div)}${lk?" · seed locked in":""}${lg?" · LIVE "+lg.away+" "+lg.score.a+", "+lg.home+" "+lg.score.h:""}</title><rect x="${x}" y="${y}" width="${SW}" height="${SH}" rx="6" fill="#172036" stroke="${lg?"#ff5a5a":"#2b3552"}"/>`+
+    const p=proj[t],c=ccOf(t),cc=COL[c||"df"],lk=LK[t]===p.seed&&p.seed<=7,lg=live.find(g=>g.away===t||g.home===t),zs=gStat(t),oc=zs&&zs.k!=="up"?SDC[zs.k]:null;
+    return `<g><title>${esc(t)} · ${esc(p.div)}${lk?" · seed locked in":""}${esc(sdTip(t))}</title><rect x="${x}" y="${y}" width="${SW}" height="${SH}" rx="6" fill="#172036" stroke="${oc||"#2b3552"}"${oc?' stroke-width="1.6"':""}/>`+
       `<text x="${x+9}" y="${y+20}" font-size="14" font-weight="800" fill="${lk?(p.seed===1?COL.gd:COL.gn):"#8fa3d8"}">${p.seed}</text>`+
       `<text x="${x+25}" y="${y+20}" font-size="14" font-weight="700" fill="${cc}">${esc(t)}</text>`+
-      `<text x="${x+SW-6}" y="${y+20}" text-anchor="end" font-size="12" fill="${cc}">${rec(t)}</text>${lg?`<circle cx="${x+SW-5}" cy="${y+5}" r="3" fill="#ff5a5a"/>`:""}</g>`;};
+      `<text x="${x+SW-6}" y="${y+20}" text-anchor="end" font-size="12" fill="${cc}">${rec(t)}</text>${oc?`<circle cx="${x+SW-5}" cy="${y+5}" r="3" fill="${oc}"/>`:""}</g>`;};
   const match=(x,yc,a,b,ta,tb)=>slot(x,yc-SH-G/2,a,ta)+slot(x,yc+G/2,b,tb);
   const path=d=>`<path d="${d}" stroke="${LN}" stroke-width="1.5" fill="none"/>`;
   const hd=(i,t,col)=>`<text x="${CX(i)+SW/2}" y="16" text-anchor="middle" font-size="11" letter-spacing="1" fill="${col||"#9fb4ff"}">${t}</text>`;
@@ -1009,10 +1030,11 @@ function bracketHtml(D){
     const o=bySeed(c,8,10),ts=[8,9,10].map(n=>o[n]).filter(Boolean);
     return `<div class="fto">First three out</div>`+ts.map(t=>{const p=proj[t],e=STD[t]||{},mv=base[t]?base[t].seed-p.seed:0,g=live.find(x=>x.away===t||x.home===t),
       sc=g?(g.away===t?`${g.score.a}–${g.score.h}`:`${g.score.h}–${g.score.a}`):"";
-      return `<div class="sdr fo" title="${esc(p.div)}"><span class="sn">${p.seed}</span><span class="st2">${esc(t)}${e.elim?'<span class="mk e" title="Eliminated">e</span>':""}</span><span class="rc">${rec(t)}</span><span class="dv">${g?`<span class="lvs">● LIVE ${sc}</span>`:""}</span><span class="mv ${mv>0?"u":mv<0?"d":""}">${mv>0?"▲"+mv:mv<0?"▼"+(-mv):""}</span></div>`;}).join("");};
-  return `<div class="sub">${live.length?`<b>● ${live.length} game${live.length>1?"s":""} live.</b> Seeds projected as if live games ended now; a red outline marks a team in a live game.`:"No games in progress. Seeds reflect completed games."}</div>`+
+      const zs=gStat(t);
+      return `<div class="sdr fo${zs&&zs.k!=="up"?" o-"+zs.k:""}" title="${esc(p.div+sdTip(t))}"><span class="mv ${mv>0?"u":mv<0?"d":""}">${mv>0?"▲"+mv:mv<0?"▼"+(-mv):""}</span><span class="sn">${p.seed}</span><span class="st2">${esc(t)}${e.elim?'<span class="mk e" title="Eliminated">e</span>':""}</span><span class="rc">${rec(t)}</span></div>`;}).join("");};
+  return `<div class="sub">${live.length?`<b>● ${live.length} game${live.length>1?"s":""} live.</b> Seeds projected as if live games ended now; outlines: green = live, red = final, yellow = suspended/delayed.`:"No games in progress. Seeds reflect completed games."}</div>`+
     ["AFC","NFC"].map(c=>`<h4>${c}</h4>${bracket(c)}${outList(c)}`).join("")+
-    `<div class="lg"><b class="gd">Gold</b> clinched #1 seed · <b class="gn">Green</b> clinched division · <b class="bl">Blue</b> clinched berth. A <b class="gn">green</b> (<b class="gd">gold</b> for #1) seed number means that seed is locked in. Rounds after the wild card are reseeded, so only the #1 seed's bye is known now.</div>`;
+    `<div class="lg"><b class="gd">Gold</b> clinched #1 seed · <b class="gn">Green</b> clinched division · <b class="bl">Blue</b> clinched berth. Outline: <b class="gn">green</b> live, <b style="color:#ff5a5a">red</b> final, <b class="gd">yellow</b> suspended/delayed. A <b class="gn">green</b> (<b class="gd">gold</b> for #1) seed number means that seed is locked in. Rounds after the wild card are reseeded, so only the #1 seed's bye is known now.</div>`;
 }
 function seedRender(){
   let tab=document.getElementById("sdTab"),pan=document.getElementById("sdPanel");
