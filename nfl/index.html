@@ -761,7 +761,7 @@ const hfHtml=g=>{const open=HFOPEN.has(String(g.id));
   const pf=x=>{if(x.amt<0.005&&x.snow<0.001)return "none";const t=x.snow>0.001?(x.rain>0.005?"mix":"snow"):"rain";return `${x.amt.toFixed(2)}"&nbsp;<span class="pic" title="${t==="mix"?"rain/snow":t}">${hfPIcon(t)}</span>`;};
   const none=x=>x.amt<0.005&&x.snow<0.001,F=fieldCond(g);
   const fld=F?` | <span class="pi fcn" title="${esc(F.why)}">Exp. Field: <b class="${F.cls}">${F.t}</b></span>`:"";
-  const prior=openAir&&P?`<span class="hpr" title="Precipitation in the 6 hours before kickoff (modeled estimate, liquid equivalent)">${none(P.h6)?`<span class="pi">No precip in last 6 hours</span>`:`<span class="pi">Precip last 6h: ${pf(P.h6)}</span>`}${fld}${v&&v.roof==="ret"&&roofTBD(g)?` <span class="tbd">Roof TBD</span>`:""}</span>`:"";
+  const prior=openAir&&P?`<span class="hpr" title="Precipitation in the 6 hours before kickoff (modeled estimate, liquid equivalent)">${none(P.h6)?`<span class="pi">Last 6H Precip: None</span>`:`<span class="pi">Last 6H Precip: ${pf(P.h6)}</span>`}${fld}${v&&v.roof==="ret"&&roofTBD(g)?` <span class="tbd">Roof TBD</span>`:""}</span>`:"";
   return `<div class="hfw"><div class="hfl"><a class="rl hf" href="#" data-id="${esc(g.id)}">hourly forecast ${open?"▴":"▾"}</a>${prior}</div>${body}</div>`;};
 function flagsHtml(f){
   if(!f) return "";
