@@ -50,7 +50,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-ap
 #sdPanel .sn{font-weight:800;color:#8fa3d8;text-align:center}#sdPanel .st2{font-weight:700}#sdPanel .rc{color:#aeb8d0;font-size:13.8px}
 #sdPanel .dv{font-size:12.1px;color:#7f8db3}#sdPanel .mk{font-weight:800;color:#f2b705;margin-left:3px}#sdPanel .mk.e{color:#ff6b6b}
 #sdPanel .mv{font-size:12.65px;font-weight:700;text-align:right;white-space:nowrap}#sdPanel .mv.u{color:#3ddc84}#sdPanel .mv.d{color:#ff6b6b}
-#sdPanel .gd{color:#f2b705}#sdPanel .gn{color:#3ddc84}#sdPanel .bl{color:#5aa9ff}#sdPanel .sn.gd,#sdPanel .sn.gn{font-weight:900}#sdPanel .lvs{font-size:12.65px;color:#ffb3b3;white-space:nowrap}#sdPanel .lg{font-size:12.6px;color:#7f8db3;margin-top:14px;line-height:1.5}
+#sdPanel{transition:transform .22s ease,width .2s ease}#sdPanel.wide{width:min(560px,97vw)}#sdPanel .svt{display:flex;gap:6px;margin:6px 0 10px}#sdPanel .sv{background:#1b2540;color:#aeb8d0;border:1px solid #2b3552;border-radius:99px;padding:4px 14px;font-size:13px;font-weight:700;cursor:pointer}#sdPanel .sv.on{background:#1479b8;color:#fff;border-color:#1479b8}#sdPanel .sdbr{width:100%;height:auto;display:block;margin:4px 0 6px}#sdPanel .sdr.fo,#sdPanel .sdr.fo:nth-child(odd){background:transparent}#sdPanel .fto{font-size:12.5px;letter-spacing:.06em;text-transform:uppercase;color:#7f8db3;margin:6px 0 4px}#sdPanel .gd{color:#f2b705}#sdPanel .gn{color:#3ddc84}#sdPanel .bl{color:#5aa9ff}#sdPanel .sn.gd,#sdPanel .sn.gn{font-weight:900}#sdPanel .lvs{font-size:12.65px;color:#ffb3b3;white-space:nowrap}#sdPanel .lg{font-size:12.6px;color:#7f8db3;margin-top:14px;line-height:1.5}
 </style>
 </head>
 <body>
@@ -929,7 +929,7 @@ let RK={};
 /* Keep the position chips one height across a row of cards: the tallest chip row (extra weather reasons) sets it for the whole row. */
 
 /* ===== Playoff seeding popout: projected seeds if every live game ended right now ===== */
-let SEEDOPEN=false;
+let SEEDOPEN=false,SEEDVIEW="list";
 function seedData(){
   if(!Object.keys(STD).length||!Object.keys(STDROWS).length)return null;
   const live=games.filter(g=>(isLive(g)||isSusp(g))&&!isPlayed(g)&&g.score&&STDROWS[g.away]&&STDROWS[g.home]);
@@ -960,8 +960,8 @@ function seedLocks(){
   }}catch(e){}
   return L;
 }
-function seedHtml(){
-  const D=seedData();if(!D)return `<div class="sub">Standings load with live data.</div>`;
+function seedHtml(D){
+  if(!D)return `<div class="sub">Standings load with live data.</div>`;
   const {live,base,proj,rows}=D,rec=t=>{const r=rows[t]||STDROWS[t];return r?`${r.w}-${r.l}${r.tt?"-"+r.tt:""}`:"";};
   const lvOf=t=>live.find(g=>g.away===t||g.home===t),LK=seedLocks();
   const sec=conf=>{
@@ -972,17 +972,59 @@ function seedHtml(){
       return `<div class="sdr${p.seed===5||p.seed===8?" cut":""}" title="${esc(p.div)}"><span class="sn${lk?(p.seed===1?" gd":" gn"):""}" title="${lk?"Seed locked in":""}">${p.seed}</span><span class="st2 ${cc}">${esc(t)}${mark}</span><span class="rc ${cc}">${rec(t)}</span><span class="dv">${p.seed<=4?esc(p.div.slice(4)):p.seed<=7?"Wild card":""}${g?` <span class="lvs">● LIVE ${sc}</span>`:""}</span><span class="mv ${mv>0?"u":mv<0?"d":""}">${mv>0?"▲"+mv:mv<0?"▼"+(-mv):""}</span></div>`;}).join("");};
   return `<div class="sub">${live.length?`<b>● ${live.length} game${live.length>1?"s":""} live.</b> Seeds shown as if every live game ended right now. ▲▼ = movement from the live scores.`:"No games in progress. Seeds reflect completed games."}</div>${sec("AFC")}${sec("NFC")}<div class="lg"><b class="gd">Gold</b> clinched #1 seed · <b class="gn">Green</b> clinched division · <b class="bl">Blue</b> clinched playoff berth · <b class="mk e">e</b> eliminated. A <b class="gn">green</b> (or <b class="gd">gold</b> for #1) seed number means that exact seed is locked in. Colors use completed games only. Seeds 1–4 are division leaders; dashed lines mark the wild-card and playoff cut lines. Tiebreakers follow the NFL order where the schedule data allows.</div>`;
 }
+
+/* Bracket view: one bracket per conference (stacked), seeds 1-7 drawn as the NFL playoff bracket, with the first three out (seeds 8-10) listed under each. */
+function bracketHtml(D){
+  if(!D)return `<div class="sub">Standings load with live data.</div>`;
+  const {live,base,proj,rows}=D,LK=seedLocks();
+  const rec=t=>{const r=rows[t]||STDROWS[t];return r?`${r.w}-${r.l}${r.tt?"-"+r.tt:""}`:"";};
+  const COL={gd:"#f2b705",gn:"#3ddc84",bl:"#5aa9ff",df:"#e6ebf7"};
+  const ccOf=t=>{const o=STD[t]||{};return o.top?"gd":o.champ?"gn":o.clinch?"bl":"";};
+  const bySeed=(c,lo,hi)=>{const m={};for(const t in proj)if((proj[t].div||"").startsWith(c)&&proj[t].seed>=lo&&proj[t].seed<=hi)m[proj[t].seed]=t;return m;};
+  const SW=112,SH=30,G=2,CX=i=>2+i*190,LN="#3a4a73";
+  const slot=(x,y,t,txt)=>{
+    if(!t)return `<rect x="${x}" y="${y}" width="${SW}" height="${SH}" rx="6" fill="#0f1626" stroke="#2b3552" stroke-dasharray="3 3"/><text x="${x+SW/2}" y="${y+19}" text-anchor="middle" font-size="11" fill="#7f8db3" font-style="italic">${esc(txt||"TBD")}</text>`;
+    const p=proj[t],c=ccOf(t),cc=COL[c||"df"],lk=LK[t]===p.seed&&p.seed<=7,lg=live.find(g=>g.away===t||g.home===t);
+    return `<g><title>${esc(t)} · ${esc(p.div)}${lk?" · seed locked in":""}${lg?" · LIVE "+lg.away+" "+lg.score.a+", "+lg.home+" "+lg.score.h:""}</title><rect x="${x}" y="${y}" width="${SW}" height="${SH}" rx="6" fill="#172036" stroke="${lg?"#ff5a5a":"#2b3552"}"/>`+
+      `<text x="${x+9}" y="${y+20}" font-size="14" font-weight="800" fill="${lk?(p.seed===1?COL.gd:COL.gn):"#8fa3d8"}">${p.seed}</text>`+
+      `<text x="${x+25}" y="${y+20}" font-size="14" font-weight="700" fill="${cc}">${esc(t)}</text>`+
+      `<text x="${x+SW-6}" y="${y+20}" text-anchor="end" font-size="12" fill="${cc}">${rec(t)}</text>${lg?`<circle cx="${x+SW-5}" cy="${y+5}" r="3" fill="#ff5a5a"/>`:""}</g>`;};
+  const match=(x,yc,a,b,ta,tb)=>slot(x,yc-SH-G/2,a,ta)+slot(x,yc+G/2,b,tb);
+  const path=d=>`<path d="${d}" stroke="${LN}" stroke-width="1.5" fill="none"/>`;
+  const hd=(i,t,col)=>`<text x="${CX(i)+SW/2}" y="16" text-anchor="middle" font-size="11" letter-spacing="1" fill="${col||"#9fb4ff"}">${t}</text>`;
+  const bracket=c=>{
+    const S=bySeed(c,1,7),ys=[70,190,310],dy=[130,250],cy=190,R=i=>CX(i)+SW,L=i=>CX(i);
+    let o=hd(0,"WILD CARD")+hd(1,"DIVISIONAL")+hd(2,c+" TITLE");
+    o+=match(L(0),ys[0],S[2],S[7])+match(L(0),ys[1],S[3],S[6])+match(L(0),ys[2],S[4],S[5]);
+    const bx=(R(0)+L(1))/2;
+    o+=ys.map(y=>path(`M${R(0)} ${y}H${bx}`)).join("")+path(`M${bx} ${ys[0]}V${ys[2]}`);
+    o+=[dy[0]+G/2+SH/2,dy[1]-G/2-SH/2,dy[1]+G/2+SH/2].map(y=>path(`M${bx} ${y}H${L(1)}`)).join("");
+    o+=match(L(1),dy[0],S[1],null,null,"Lowest remaining")+match(L(1),dy[1],null,null,"WC winner","WC winner");
+    o+=`<text x="${L(1)+SW/2}" y="${dy[0]-SH-G/2-6}" text-anchor="middle" font-size="10" fill="#7f8db3">#1 seed: first-round bye</text>`;
+    const m1=(R(1)+L(2))/2;
+    o+=path(`M${R(1)} ${dy[0]}H${m1}V${cy-G/2-SH/2}H${L(2)}`)+path(`M${R(1)} ${dy[1]}H${m1}V${cy+G/2+SH/2}H${L(2)}`);
+    o+=match(L(2),cy,null,null,"Divisional winner","Divisional winner");
+    return `<svg class="sdbr" viewBox="0 0 496 360" role="img" aria-label="${c} playoff bracket">${o}</svg>`;};
+  const outList=c=>{
+    const o=bySeed(c,8,10),ts=[8,9,10].map(n=>o[n]).filter(Boolean);
+    return `<div class="fto">First three out</div>`+ts.map(t=>{const p=proj[t],e=STD[t]||{},mv=base[t]?base[t].seed-p.seed:0,g=live.find(x=>x.away===t||x.home===t),
+      sc=g?(g.away===t?`${g.score.a}–${g.score.h}`:`${g.score.h}–${g.score.a}`):"";
+      return `<div class="sdr fo" title="${esc(p.div)}"><span class="sn">${p.seed}</span><span class="st2">${esc(t)}${e.elim?'<span class="mk e" title="Eliminated">e</span>':""}</span><span class="rc">${rec(t)}</span><span class="dv">${g?`<span class="lvs">● LIVE ${sc}</span>`:""}</span><span class="mv ${mv>0?"u":mv<0?"d":""}">${mv>0?"▲"+mv:mv<0?"▼"+(-mv):""}</span></div>`;}).join("");};
+  return `<div class="sub">${live.length?`<b>● ${live.length} game${live.length>1?"s":""} live.</b> Seeds projected as if live games ended now; a red outline marks a team in a live game.`:"No games in progress. Seeds reflect completed games."}</div>`+
+    ["AFC","NFC"].map(c=>`<h4>${c}</h4>${bracket(c)}${outList(c)}`).join("")+
+    `<div class="lg"><b class="gd">Gold</b> clinched #1 seed · <b class="gn">Green</b> clinched division · <b class="bl">Blue</b> clinched berth. A <b class="gn">green</b> (<b class="gd">gold</b> for #1) seed number means that seed is locked in. Rounds after the wild card are reseeded, so only the #1 seed's bye is known now.</div>`;
+}
 function seedRender(){
   let tab=document.getElementById("sdTab"),pan=document.getElementById("sdPanel");
   if(!tab){tab=document.createElement("button");tab.id="sdTab";tab.type="button";document.body.appendChild(tab);
     pan=document.createElement("aside");pan.id="sdPanel";pan.setAttribute("aria-label","Playoff seeding");document.body.appendChild(pan);
     const tg=()=>{SEEDOPEN=!SEEDOPEN;seedRender();};tab.addEventListener("click",tg);
-    pan.addEventListener("click",e=>{if(e.target.closest(".sx"))tg();});
+    pan.addEventListener("click",e=>{if(e.target.closest(".sx"))tg();const v=e.target.closest(".sv");if(v){SEEDVIEW=v.dataset.v;seedRender();}});
     addEventListener("keydown",e=>{if(e.key==="Escape"&&SEEDOPEN){SEEDOPEN=false;seedRender();}});}
   const anyLive=games.some(g=>(isLive(g)||isSusp(g))&&!isPlayed(g));
   tab.innerHTML=(anyLive?'<span class="lv"></span> ':"")+(SEEDOPEN?"HIDE SEEDING":"PLAYOFF SEEDING");
   pan.classList.toggle("open",SEEDOPEN);
-  if(SEEDOPEN){const keep=pan.scrollTop;pan.innerHTML=`<div class="sh"><h3>Playoff seeding</h3><button class="sx" type="button" aria-label="Close">×</button></div>`+seedHtml();pan.scrollTop=keep;}
+  if(SEEDOPEN){const keep=pan.scrollTop;const D=seedData();pan.classList.toggle("wide",SEEDVIEW==="bracket");pan.innerHTML=`<div class="sh"><h3>Playoff seeding</h3><button class="sx" type="button" aria-label="Close">×</button></div><div class="svt"><button class="sv${SEEDVIEW==="list"?" on":""}" data-v="list" type="button">List</button><button class="sv${SEEDVIEW==="bracket"?" on":""}" data-v="bracket" type="button">Bracket</button></div>`+(SEEDVIEW==="bracket"?bracketHtml(D):seedHtml(D));pan.scrollTop=keep;}
 }
 /* Indoor chip matches the height of the hourly forecast chips in the same grid row. */
 function indcFit(){document.querySelectorAll(".indc").forEach(el=>{const art=el.closest("article.g");if(!art)return;const top=art.getBoundingClientRect().top;
