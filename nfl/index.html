@@ -11,7 +11,7 @@
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-.w .lt.tmw{color:#ff3b30;font-weight:800}
+.w .lt.tmw{color:#ff3b30;font-weight:800}.w .lt.ko2{color:var(--ink)}
 .tbd{display:inline-block;font-size:11px;font-weight:700;line-height:14px;padding:1px 7px;margin-left:4px;border-radius:99px;background:#222a4d;color:#aab6f5;white-space:nowrap;vertical-align:1px}
 .rl.indr{color:#aeb8d0;cursor:default}.rl.indr:hover{text-decoration:none}.rl{font-size:11px;color:#7fb2ff;text-decoration:none;white-space:nowrap}.rl:hover{text-decoration:underline}
 .hfw{margin-bottom:6px}.hfw .rl{display:inline-block;margin-bottom:4px}.hfl{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}.hpr .pi{white-space:nowrap}.hpr{font-size:10.5px;color:#aeb8d0;margin-left:auto;text-align:right}.hpr b{color:#7fc4ff;font-weight:600}.hpr .tbd{margin-left:2px}
@@ -1405,12 +1405,26 @@ document.addEventListener("toggle",e=>{const d=e.target;if(!d.classList||!d.clas
 const FB='<svg class="fb" viewBox="0 0 24 14" width="20" height="12" role="img" aria-label="Has possession"><ellipse cx="12" cy="7" rx="11" ry="6.2" fill="#8a4b1f"/><path d="M7 7h10M10 4.8v4.4M12 4.4v5.2M14 4.8v4.4" stroke="#fff" stroke-width="1" stroke-linecap="round"/></svg>';
 /* two-minute warning: 2nd or 4th quarter with 2:00 or less on the clock */
 const twoMin=c=>{const m=/^(?:Q[24]|OT)\s*\|\s*(\d+):(\d+)/.exec(c||"");return !!m&&(+m[1]*60+ +m[2])<=120;};
+/* Who starts the second half with the ball: the team that made the opening kickoff (ESPN records that play under the kicking team).
+   Looked up once per game, only when it is first needed. */
+async function loadKo2(g){
+  if(g.ko2||g.ko2Busy||Date.now()<(g.ko2Next||0))return;g.ko2Busy=true;
+  try{const r=await fetch("https://site.api.espn.com/apis/site/v2/sports/football/nfl/summary?event="+g.id);if(!r.ok)throw new Error("summary "+r.status);
+    const j=await r.json(),first=(j.drives?.previous||[])[0]||j.drives?.current,
+      kick=(first?.plays||[]).find(p=>/kickoff/i.test(p.type?.text||"")&&p.period?.number===1),
+      c=(j.header?.competitions?.[0]?.competitors||[]).find(x=>String(x.team?.id??x.id)===String(kick?.start?.team?.id));
+    if(c){const t=c.team.abbreviation;g.ko2=ABBR[t]||t;}}
+  catch(e){}
+  g.ko2Busy=false;if(g.ko2)render();else g.ko2Next=Date.now()+30000;
+}
 function liveCells(g){
   const L=g.live||{}, sc=g.score;
   const RZ=`<span class="rz" title="Red zone">RZ</span>`,tn=(t,away)=>{const p=L.poss===t;return `<span class="tnl">${away&&p?(L.red?RZ:"")+FB:""}<span class="tn">${esc(t)}</span>${!away&&p?FB+(L.red?RZ:""):""}</span>`;};
   const score=sc?`<span class="sd a">${tn(g.away,true)}<b class="big">${sc.a}</b></span><span class="dash">–</span><span class="sd h"><b class="big">${sc.h}</b>${tn(g.home,false)}</span>`:`<span class="big">—</span>`;
   const dd=L.down?`<span class="lt">${esc(L.down)}</span>`:"";
-  return `<div class="lc"><span class="ls">${score}</span>${(()=>{const ok=L.clk&&!/half|end of|delay|suspend/i.test(L.detail||"");return `<span class="lt${ok&&twoMin(L.clk)?" tmw":""}">${esc(ok?L.clk:(L.detail||"—"))}</span>`;})()}${dd}</div>`;
+  let ko2="";if(mode==="live"&&/^Q2/.test(L.clk||"")&&(twoMin(L.clk)||/half/i.test(L.detail||""))&&!/delay|suspend/i.test(L.detail||"")){
+    if(g.ko2)ko2=`<span class="lt ko2"><b>${esc(g.ko2)}</b> gets the ball to start the 2nd half</span>`;else setTimeout(loadKo2,0,g);}
+  return `<div class="lc"><span class="ls">${score}</span>${(()=>{const ok=L.clk&&!/half|end of|delay|suspend/i.test(L.detail||"");return `<span class="lt${ok&&twoMin(L.clk)?" tmw":""}">${esc(ok?L.clk:(L.detail||"—"))}</span>`;})()}${dd}${ko2}</div>`;
 }
 function wxCells(g,roof){
   if(isSusp(g)){
