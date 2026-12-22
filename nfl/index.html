@@ -23,7 +23,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-ap
 .hr>span{white-space:nowrap}html.m .hfp{font-size:11.5px;padding:6px}html.m .hr{grid-template-columns:1.35fr .8fr .9fr 1.1fr 1.5fr;gap:2px}html.m .hr i{margin-left:1px}
 .flags,.hfw{min-width:0}
 .hfr{display:flex;max-width:100%;gap:4px;overflow-x:auto;padding:2px 0 8px;margin-bottom:2px}
-.hc{flex:1 1 0;min-width:54px;background:#1a2133;border-radius:10px;padding:6px 3px 7px;display:flex;flex-direction:column;align-items:center;gap:2px;text-align:center;color:#d5dbeb;line-height:1.15}
+.hc{flex:1 1 0;max-width:calc((100% - 16px)/5);min-width:54px;background:#1a2133;border-radius:10px;padding:6px 3px 7px;display:flex;flex-direction:column;align-items:center;gap:2px;text-align:center;color:#d5dbeb;line-height:1.15}
 .hc.ko{background:#222a4d;box-shadow:inset 0 0 0 1.5px #5b6bd6}
 .ht{font-size:12px;font-weight:700;color:#fff}.kb{font-style:normal;font-size:9px;font-weight:700;color:#aab6f5;letter-spacing:.03em;text-transform:uppercase;min-height:11px}
 .hi{display:flex;height:38px;align-items:center}.hv{font-size:17px;font-weight:700;color:#fff}
@@ -766,6 +766,9 @@ function computeFlags(g,roof){
 }
 /* Hourly forecast: one hour before kickoff through three hours after */
 const HFOPEN=new Set();
+/* An hour's chip goes away once it is half over (the 7:00 chip at 7:30) */
+const HF_PAST=30*60000,hfStep=()=>Math.floor((Date.now()-HF_PAST)/3600000);
+let HFSTEP=hfStep();
 const hfIcon=(code,day)=>{const sun='<circle cx="12" cy="12" r="4.2" fill="#ffc83d"/><g stroke="#ffc83d" stroke-width="1.8" stroke-linecap="round"><path d="M12 2.5v2.4M12 19.1v2.4M2.5 12h2.4M19.1 12h2.4M5.3 5.3l1.7 1.7M17 17l1.7 1.7M5.3 18.7L7 17M17 7l1.7-1.7"/></g>',
   moon='<path d="M16.5 15.8A7 7 0 0 1 8.2 7.5a7 7 0 1 0 8.3 8.3z" fill="#c9d3f5"/>',
   cloud=(c)=>`<path d="M7 18.5h9.5a3.8 3.8 0 0 0 .5-7.6A5.3 5.3 0 0 0 6.8 9.6 4.5 4.5 0 0 0 7 18.5z" fill="${c||"#aeb8d0"}"/>`,
@@ -813,11 +816,12 @@ const fieldCond=g=>{const P=g.past;if(!P)return null;
   return {t,cls,why:`Surface: ${SN}. Weighted prior precip ${raw.toFixed(2)}" (6h ${a6.toFixed(2)}", 12h ${a12.toFixed(2)}", 24h ${a24.toFixed(2)}")${temp!=null?`, ${Math.round(temp)}° at kickoff`:""}${SM<1?`; scaled x${SM} for the surface`:""}. Modeled estimate.`};};
 const hfHtml=(g,live)=>{const open=HFOPEN.has(String(g.id));
   let body="";
-  if(open){const h=g.hrs;
+  if(open){const h=g.hrs,now=Date.now(),left=(h||[]).filter(x=>now<x.t+HF_PAST);
     if(!h||!h.length)body=`<div class="hfp">${mode==="live"?"Hourly forecast not loaded yet":"Hourly forecast available with live data"}</div>`;
+    else if(!left.length)body=`<div class="hfp">No later hours in this forecast</div>`;
     else{const ko=Math.floor(new Date(g.kickoff).getTime()/3600000)*3600000;
       const tm=t=>new Date(t).toLocaleTimeString([],{hour:"numeric",minute:"2-digit"}).replace(/\s/g,"").toLowerCase();
-      body=`<div class="hfr">${h.map(x=>`<div class="hc${x.t===ko?" ko":""}" title="${esc(x.cond||"")}"><b class="ht">${tm(x.t)}</b>${x.t===ko?'<i class="kb">Kickoff</i>':'<i class="kb">&nbsp;</i>'}<span class="hi">${hfIcon(x.code,x.day)}</span><span class="hv${x.temp<35?" cold":x.temp>90?" hot":""}">${Math.round(x.temp)}°</span><span class="hs" title="Dew point · relative humidity"><span class="rh">${x.dew==null?"–":Math.round(x.dew)+"°"}</span> · <span class="rh">${x.rh==null?"–":Math.round(x.rh)+"%"}</span></span>${(()=>{const t=hfPType(x);return `<span class="hs hp" title="${esc(t)}">${hfPIcon(t)}${fmtPop(x.pop,5)}</span><span class="hs ha" title="Expected ${t==="snow"?"snowfall":"liquid precipitation"} this hour">${(t==="snow"?x.snow:x.amt).toFixed(2)}&quot;</span>`;})()}<span class="hs">${compass(x.dir)} ${Math.round(x.wind)}${x.gust>x.wind+4?` <small class="gs">g${Math.round(x.gust)}</small>`:""}</span></div>`).join("")}</div>`;}}
+      body=`<div class="hfr">${left.map(x=>`<div class="hc${x.t===ko?" ko":""}" title="${esc(x.cond||"")}"><b class="ht">${tm(x.t)}</b>${x.t===ko?'<i class="kb">Kickoff</i>':'<i class="kb">&nbsp;</i>'}<span class="hi">${hfIcon(x.code,x.day)}</span><span class="hv${x.temp<35?" cold":x.temp>90?" hot":""}">${Math.round(x.temp)}°</span><span class="hs" title="Dew point · relative humidity"><span class="rh">${x.dew==null?"–":Math.round(x.dew)+"°"}</span> · <span class="rh">${x.rh==null?"–":Math.round(x.rh)+"%"}</span></span>${(()=>{const t=hfPType(x);return `<span class="hs hp" title="${esc(t)}">${hfPIcon(t)}${fmtPop(x.pop,5)}</span><span class="hs ha" title="Expected ${t==="snow"?"snowfall":"liquid precipitation"} this hour">${(t==="snow"?x.snow:x.amt).toFixed(2)}&quot;</span>`;})()}<span class="hs">${compass(x.dir)} ${Math.round(x.wind)}${x.gust>x.wind+4?` <small class="gs">g${Math.round(x.gust)}</small>`:""}</span></div>`).join("")}</div>`;}}
   const v=V[g.home],openAir=(v?v.roof:"open")==="open"||(v&&v.roof==="ret"),P=g.past;
   const pf=x=>{if(x.amt<0.005&&x.snow<0.001)return "none";const t=x.snow>0.001?(x.rain>0.005?"mix":"snow"):"rain";return `${x.amt.toFixed(2)}"&nbsp;<span class="pic" title="${t==="mix"?"rain/snow":t}">${hfPIcon(t)}</span>`;};
   const none=x=>x.amt<0.005&&x.snow<0.001,F=fieldCond(g);
@@ -1590,7 +1594,7 @@ function render(){
     const d=new Date(g.kickoff), v=V[g.home]||{n:g.venueName||"Unknown venue",roof:g.espnIndoor?"dome":"open"}, closed=(v.roof==="ret"||v.roof==="can")&&!!g.roofClosed,rf=closed?"dome":v.roof,R=closed?{...ROOF.dome,label:"Roof CLOSED"}:(v.roof==="ret"&&g.roofOpen)?{...ROOF.ret,cls:"dome"}:ROOF[v.roof];
     const flags=computeFlags(g,rf), fv=favFlags(g.aml,g.hml);
     out+=`<article class="g${isPlayed(g)?" is-played":isSusp(g)?" is-susp":isLive(g)?" is-live":isPregame(g)?" is-pre":isFuture(g)?" is-fut":""}">
-      <div class="m"><div class="mt">${tm(g.away,g.ar,g.aml,fv[0],resOf(g,"a"))}<span class="at">@</span>${tm(g.home,g.hr,g.hml,fv[1],resOf(g,"h"))}</div><small>${(!isPlayed(g)&&!isLive(g))?(d.getDay()===0?esc(fmtShort(d)):`<span class="offday">${esc(fmtShort(d))}</span>`)+" · ":""}${esc(fmtTime(d))}</small>${g.net?`<small>${esc(g.net)}</small>`:""}${ouLine(g)}</div>
+      <div class="m"><div class="mt">${tm(g.away,g.ar,g.aml,fv[0],resOf(g,"a"))}<span class="at">@</span>${tm(g.home,g.hr,g.hml,fv[1],resOf(g,"h"))}</div>${isPlayed(g)||isLive(g)||(isSusp(g)&&g.live&&g.live.clk)?"":`<small>${d.getDay()===0?esc(fmtShort(d)):`<span class="offday">${esc(fmtShort(d))}</span>`} · ${esc(fmtTime(d))}</small>`}${g.net?`<small>${esc(g.net)}</small>`:""}${ouLine(g)}</div>
       <div class="st"><div class="v">${esc(v.n)}</div>${V[g.home]&&V[g.home].roof==="ret"&&!roofTBD(g)&&!g.roofOpen&&!g.roofClosed?"":`<span class="roof ${R.cls}" title="${esc(V[g.home]&&V[g.home].roof==="ret"?roofTip(g)+(roofTBD(g)&&roofProj(g)?"\n"+roofProjWhy(g):""):"")}">${(()=>{if(!(V[g.home]&&V[g.home].roof==="ret")||closed)return R.label;
       if(g.roofOpen)return "Roof OPEN";
       if(!roofTBD(g))return "Roof status unknown";
@@ -1630,6 +1634,7 @@ setInterval(()=>{
     const ms=new Date(el.dataset.k).getTime()-Date.now();
     if(ms<=0) again=true; else {el.textContent=fmtCd(ms);el.classList.toggle("hot",ms<600000);}
   });
+  if(hfStep()!==HFSTEP){HFSTEP=hfStep();again=true;}
   if(again) render();
 },1000);
 /* Roof status checks: in the 36 hours before kickoff (hourly, then every 30/15/5 minutes inside 6/4/1.5 hours), for retractable-roof stadiums.
