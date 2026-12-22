@@ -401,7 +401,25 @@ function cmp(A,B,F,now){
 function aheadFB(A,B,fw){const rows=STDROWS,a=rows[A],b=rows[B];if(!a||!b)return false;
   const rem=r=>Math.max(0,17-(r.w+r.l+r.tt));
   return (a.w+(fw&&fw.w===A?1:0)+.5*a.tt)/17>(b.w+rem(b)-(fw&&fw.l===B?1:0)+.5*b.tt)/17;}
-function aheadIn(A,B,fw){return SEAS.length?cmp(A,B,fw?fgame(fw):null,false)>0:aheadFB(A,B,fw);}
+/* "A is certain to finish ahead of B." A better record settles it outright. If the two can still finish level, the two-team tiebreaker only settles it when no
+   third team could join that tie: with three or more clubs the NFL's steps differ, and a head-to-head win may no longer count. */
+function winRange(X,F){let lo=0,hi=0;for(const g of BYT[X]||[]){
+    if(g.done){const p=g.as===g.hs?1:(g.a===X)===(g.as>g.hs)?2:0;lo+=p;hi+=p;}
+    else if(F&&F.g===g){const p=F.win===X?2:0;lo+=p;hi+=p;}
+    else hi+=2;}
+  return [lo,hi];}
+function aheadIn(A,B,fw){
+  if(!SEAS.length)return aheadFB(A,B,fw);
+  const F=fw?fgame(fw):null;if(!(cmp(A,B,F,false)>0))return false;
+  const level=winRange(B,F)[1];if(winRange(A,F)[0]>level)return true;
+  const same=DIV_OF[A]===DIV_OF[B],conf=(DIV_OF[B]||"").slice(0,3);
+  return !Object.keys(DIV_OF).some(u=>{if(u===A||u===B||(same?DIV_OF[u]!==DIV_OF[A]:!DIV_OF[u].startsWith(conf)))return false;
+    const r=winRange(u,F);return r[0]<=level&&r[1]>=level;});}
+/* Playoff spots certain to be taken ahead of t: every team certain to finish ahead of it, plus one for each other division in the conference
+   that has no such team (its champion, whoever that is, still takes a spot). */
+function spotsAhead(t,teams,fw){
+  const conf=DIV_OF[t].slice(0,3),ahead=teams.filter(u=>u!==t&&(DIV_OF[u]||"").startsWith(conf)&&aheadIn(u,t,fw)),has=new Set(ahead.map(u=>DIV_OF[u]));
+  return ahead.length+Object.keys(DIVS).filter(d=>d.startsWith(conf)&&d!==DIV_OF[t]&&!has.has(d)).length;}
 /* rows: {team:{w,l,tt,pd,seed?}} -> {team:{div,dr,seed}}. Uses ESPN's playoffSeed when present, otherwise estimates from records (win %, then point differential). */
 let OUT={};
 function standingsInfo(rows){
@@ -436,7 +454,7 @@ function standingsInfo(rows){
     for(const t of ts)out[t].bubble=out[t].seed>7&&(net(rows[t7])-net(rows[t]))/2<=bubbleGap;}
   /* Eliminated = cannot win the division (a division rival is certain to finish ahead) and at least 7 conference teams are certain to finish ahead. */
   for(const t in out){const c=out[t].div.slice(0,3);
-    out[t].elim=DIVS[out[t].div].some(x=>x!==t&&rows[x]&&aheadIn(x,t))&&Object.keys(out).filter(x=>x!==t&&out[x].div.startsWith(c)&&aheadIn(x,t)).length>=7;}
+    out[t].elim=DIVS[out[t].div].some(x=>x!==t&&rows[x]&&aheadIn(x,t))&&spotsAhead(t,Object.keys(out))>=7;}
   return out;
 }
 /* Elimination game: true when bubble team t is still alive but a loss to opponent o would eliminate it, using the same test as "Eliminated"
@@ -445,7 +463,7 @@ function wouldBeEliminated(t,o){
   const rows=STDROWS,x=STD[t];
   if(!rows[t]||!x||x.elim||!x.bubble||!rows[o])return false; /* only bubble teams (the orange "Bubble" label) trigger the badge */
   const fw={w:o,l:t},c=x.div.slice(0,3);
-  return DIVS[x.div].some(u=>u!==t&&rows[u]&&aheadIn(u,t,fw))&&Object.keys(rows).filter(u=>u!==t&&conf3(u)===c&&aheadIn(u,t,fw)).length>=7;
+  return DIVS[x.div].some(u=>u!==t&&rows[u]&&aheadIn(u,t,fw))&&spotsAhead(t,Object.keys(rows),fw)>=7;
 }
 const conf3=u=>(DIV_OF[u]||"").slice(0,3);
 /* Outcome of a completed game: standings as they are now versus standings with this one result taken out. A team that is division champ,
@@ -666,11 +684,12 @@ async function load(week){
   $("status").textContent="Loading…";
   nowWeek=weekByDate();
   try{
-    const s=await loadSchedule(week===undefined?nowWeek:week); games=s.games; curWeek=s.week; mode="live"; asOf=new Date().toISOString();
+    const s=await loadSchedule(week===undefined?nowWeek:week); if(mode==="live"&&curWeek===nowWeek&&games.length)NOWG=games; games=s.games; curWeek=s.week; mode="live"; asOf=new Date().toISOString();
     $("banner").hidden=true;
     TS={};TSraw={};YDS={};YDSraw={}; render();
     loadSeason().then(render).catch(()=>{});
     loadStats().then(o=>{TSraw=o;render();return loadYds();}).catch(()=>{});
+    nowRefresh();
     await Promise.allSettled(games.map(g=>loadWx(g).catch(()=>{g.wx={err:true}}).then(render)));
   }catch(e){
     mode="snapshot"; games=SNAP.games.map(g=>({...g})); curWeek=SNAP.week; asOf=SNAP.asOf;
@@ -1004,12 +1023,13 @@ function seedHtml(D,cols,clk){
   const {live,base,proj,rows}=D,rec=t=>{const r=rows[t]||STDROWS[t];return r?`${r.w}-${r.l}${r.tt?"-"+r.tt:""}`:"";};
   const lvOf=t=>live.find(g=>g.away===t||g.home===t),LK=seedLocks();
   const sec=conf=>{
-    const ts=Object.keys(proj).filter(t=>(proj[t].div||"").startsWith(conf)).sort((a,b)=>proj[a].seed-proj[b].seed).slice(0,10);
+    const ts=Object.keys(proj).filter(t=>(proj[t].div||"").startsWith(conf)).sort((a,b)=>proj[a].seed-proj[b].seed).slice(0,10).filter(t=>!STD[t]?.elim);
+    const out1=ts.find(t=>proj[t].seed>=8);
     return `<h4>${conf}</h4>`+ts.map(t=>{const p=proj[t],o=STD[t]||{},mv=base[t]?base[t].seed-p.seed:0,g=lvOf(t);
-      const zs=gStat(t),cc=o.top?"gd":o.champ?"gn":o.clinch?"bl":"",lk=LK[t]===p.seed&&p.seed<=7,mark=o.elim?'<span class="mk e" title="Eliminated">e</span>':"";
+      const zs=gStat(t),cc=o.top?"gd":o.champ?"gn":o.clinch?"bl":"",lk=LK[t]===p.seed&&p.seed<=7;
       const sc=g?(g.away===t?`${g.score.a}–${g.score.h}`:`${g.score.h}–${g.score.a}`):"";
-      return `<div class="sdr ls${p.seed===5||p.seed===8?" cut":""}${p.seed===8?" cut8":""}${zs&&zs.k!=="up"?" o-"+zs.k:""}" title="${esc(p.div)}"><span class="mv ${mv>0?"u":mv<0?"d":""}">${mv>0?"▲"+mv:mv<0?"▼"+(-mv):""}</span><span class="sn${lk?(p.seed===1?" gd":" gn"):""}" title="${lk?"Seed locked in":""}">${p.seed}</span><span class="st2 ${cc}">${esc(t)}${mark}</span><span class="rc ${cc}">${rec(t)}</span><span class="dv">${p.seed<=4?esc(p.div.slice(4)):p.seed<=7?"WC":""}</span><span class="gi">${sdTag(t,true,clk)}</span></div>`;}).join("");};
-  const html=`<div class="sub">${live.length?`<b>● ${live.length} game${live.length>1?"s":""} live.</b> Seeds shown as if every live game ended right now. ▲▼ = movement from the live scores.`:"No games in progress. Seeds reflect completed games."}</div>${cols?`<div class="sdcols"><div class="sdcol">${sec("AFC")}</div><div class="sdcol">${sec("NFC")}</div></div>`:sec("AFC")+sec("NFC")}<div class="lg"><b class="gd">Gold</b> clinched #1 seed · <b class="gn">Green</b> clinched division · <b class="bl">Blue</b> clinched playoff berth · <b class="mk e">e</b> eliminated. A <b class="gn">green</b> (or <b class="gd">gold</b> for #1) seed number means that exact seed is locked in. <br>Row outline: <b class="gn">green</b> live, <b style="color:#ff5a5a">red</b> final, <b class="gd">yellow</b> suspended/delayed. Colors use completed games only. Seeds 1–4 are division leaders; dashed lines mark the wild-card and playoff cut lines. Tiebreakers follow the NFL order where the schedule data allows.</div>`;
+      return `<div class="sdr ls${p.seed===5||t===out1?" cut":""}${t===out1?" cut8":""}${zs&&zs.k!=="up"?" o-"+zs.k:""}" title="${esc(p.div)}"><span class="mv ${mv>0?"u":mv<0?"d":""}">${mv>0?"▲"+mv:mv<0?"▼"+(-mv):""}</span><span class="sn${lk?(p.seed===1?" gd":" gn"):""}" title="${lk?"Seed locked in":""}">${p.seed}</span><span class="st2 ${cc}">${esc(t)}</span><span class="rc ${cc}">${rec(t)}</span><span class="dv">${p.seed<=4?esc(p.div.slice(4)):p.seed<=7?"WC":""}</span><span class="gi">${sdTag(t,true,clk)}</span></div>`;}).join("");};
+  const html=`<div class="sub">${live.length?`<b>● ${live.length} game${live.length>1?"s":""} live.</b> Seeds shown as if every live game ended right now. ▲▼ = movement from the live scores.`:"No games in progress. Seeds reflect completed games."}</div>${cols?`<div class="sdcols"><div class="sdcol">${sec("AFC")}</div><div class="sdcol">${sec("NFC")}</div></div>`:sec("AFC")+sec("NFC")}<div class="lg"><b class="gd">Gold</b> clinched #1 seed · <b class="gn">Green</b> clinched division · <b class="bl">Blue</b> clinched playoff berth. A <b class="gn">green</b> (or <b class="gd">gold</b> for #1) seed number means that exact seed is locked in. <br>Row outline: <b class="gn">green</b> live, <b style="color:#ff5a5a">red</b> final, <b class="gd">yellow</b> suspended/delayed. Colors use completed games only. Seeds 1–4 are division leaders; dashed lines mark the wild-card and playoff cut lines. Tiebreakers follow the NFL order where the schedule data allows.</div>`;
   return cols?html.replace(/(<div class="lg">[\s\S]*)/,m=>m.replace(/\. ?<br>/g,".<br>").replace(/\. (?=[A-Z<])/g,".<br>").replace("only.<br>Seeds","only. Seeds").replace("lines.<br>Tiebreakers","lines. Tiebreakers")):html;
 }
 
@@ -1080,15 +1100,44 @@ function bkRender(){
     addEventListener("keydown",e=>{if(e.key==="Escape"&&BKOPEN){BKOPEN=false;bkRender();}});
     const b=document.getElementById("bkBox");if(b)b.addEventListener("click",()=>{BKOPEN=true;bkRender();});}
   m.hidden=!BKOPEN;if(!BKOPEN)return;
+  asNow(()=>{
   const D=seedData(),live=D?D.live.length:0;
   const hdr=`<div class="bkc" role="dialog" aria-label="Playoff Information"><div class="bkh"><h3>Playoff Information</h3><button class="bkx" type="button" aria-label="Close">×</button></div>`;
   {m.innerHTML=hdr+`<div class="sub">${live?`<b>● ${live} game${live>1?"s":""} live.</b> Seeds projected as if live games ended now; outlines: green = live, red = final, yellow = suspended/delayed. ▲▼ = movement from the live scores.`:"No games in progress. Seeds reflect completed games."}</div>`+fullBracketHtml(D)+seedHtml(D,true,true).replace(/^<div class="sub">[\s\S]*?<\/div>/,"")+`</div>`;return;}
+  });
 }
 
 /* Draft Info: projected order of the first round (and every round) before trades, per the NFL's draft-order rules.
    Non-playoff clubs pick first by lowest regular-season win pct; ties go to the club that faced the weaker schedule (lowest combined win pct of all its
    opponents). Playoff clubs fill the last slots by how far they get, so until the postseason they are listed unnumbered. */
 let DFOPEN=false;
+/* The Playoff and Draft modals always describe the current week. While another week is on screen, the current week's games are kept in NOWG
+   (refreshed by nowRefresh) and swapped in, with standings figured as of this week, just long enough to build the modal. */
+let NOWG=null,nowgBusy=false;
+function asNow(fn){
+  if(curWeek===nowWeek)return fn();
+  const kg=games,kw=curWeek,ks=STD,kr=STDROWS,ko=OUT;
+  try{games=NOWG||[];curWeek=nowWeek;
+    const rows={};for(const t in TSraw){const r=TSraw[t];rows[t]={w:r.w,l:r.l,tt:r.tt,pd:r.pfT-r.paT,seed:r.seed};}
+    if(Object.keys(rows).length)STD=standingsInfo(rows);
+    return fn();
+  }finally{games=kg;curWeek=kw;STD=ks;STDROWS=kr;OUT=ko;}
+}
+async function nowRefresh(){
+  if(nowgBusy||mode!=="live"||curWeek===nowWeek)return;
+  nowgBusy=true;
+  try{const r=await loadSchedule(nowWeek),old=NOWG||[];
+    for(const n of r.games){const o=old.find(x=>x.id===n.id);if(!o)continue;n.gp0=o.gp0;n.gpT=o.gpT;
+      if(!isPlayed(o)&&isPlayed(n)&&!n.gp0&&TSraw[n.away]&&TSraw[n.home]){n.gp0={a:TSraw[n.away].gp,h:TSraw[n.home].gp};n.gpT=Date.now();}}
+    NOWG=r.games;
+    /* a game just ended: re-fetch standings and schedule until they include it */
+    const waiting=()=>NOWG.some(g=>g.gp0&&!stdIn(g)&&Date.now()-g.gpT<7200000);
+    if(waiting()){const prev=SEAS;
+      try{await loadSeason();const o=await loadStats();if(Object.keys(o).length)TSraw=o;if(waiting())setSeason(prev);}catch(e){setSeason(prev);}}
+  }catch(e){}
+  nowgBusy=false;
+  try{bkRender();dfRender();}catch(e){}
+}
 function draftData(){
   const D=seedData();if(!D)return null;
   const build=(rows,seeds)=>{
@@ -1129,7 +1178,7 @@ function dfRender(){
     addEventListener("keydown",e=>{if(e.key==="Escape"&&DFOPEN){DFOPEN=false;dfRender();}});
     const b=document.getElementById("dfBox");if(b)b.addEventListener("click",()=>{DFOPEN=true;dfRender();});}
   m.hidden=!DFOPEN;if(!DFOPEN)return;
-  m.innerHTML=`<div class="bkc" role="dialog" aria-label="Draft Information"><div class="bkh"><h3>Draft Information</h3><button class="bkx" type="button" aria-label="Close">×</button></div>`+draftHtml()+`</div>`;
+  m.innerHTML=`<div class="bkc" role="dialog" aria-label="Draft Information"><div class="bkh"><h3>Draft Information</h3><button class="bkx" type="button" aria-label="Close">×</button></div>`+asNow(draftHtml)+`</div>`;
 }
 /* Indoor chip matches the height of the hourly forecast chips in the same grid row. */
 function indcFit(){document.querySelectorAll(".indc").forEach(el=>{const art=el.closest("article.g");if(!art)return;const top=art.getBoundingClientRect().top;
@@ -1643,10 +1692,11 @@ const approach=g=>{if(!g.nowc||!isLive(g)||isPlayed(g)||isSusp(g)||!nowOpen(g)||
   if(!up.length)return null;
   return up.some(x=>x.snow>=W)?"Snow":"Rain";};
 function tick(){
-  const anyLive=games.some(g=>isLive(g)),anySusp=games.some(g=>isSusp(g));
+  const both=curWeek===nowWeek?games:games.concat(NOWG||[]),anyLive=both.some(g=>isLive(g)),anySusp=both.some(g=>isSusp(g));
   const next=()=>setTimeout(tick,anySusp?10000:anyLive?15000:60000);
   {const w=weekByDate();if(w!==nowWeek){const follow=curWeek===nowWeek;nowWeek=w;if(follow&&mode==="live"){load(w).finally(next);return;}}}
   if(mode==="live"){
+    nowRefresh();
     loadSchedule(curWeek).then(r=>{
       r.games.forEach(n=>{const g=games.find(x=>x.id===n.id);
         const was=g&&isPlayed(g);
