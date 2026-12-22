@@ -177,10 +177,10 @@ h2{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute
 /* Card scale: zoom enlarges everything in a card; track widths below are the old 380-440px times the same factor. */#board{--cz:1.32}#board .g{min-width:0;zoom:var(--cz)}#board{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,502px),581px));justify-content:center;gap:10px}
 #board h2{grid-column:1/-1;margin:18px 0 0}
 #board .rowsep{grid-column:1/-1;height:0}
-#board .dstand{grid-column:-3 / -1;grid-row:span 5;min-width:0;zoom:var(--cz);background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:10px}
+#board .dstand{grid-column:-3 / -1;grid-row:span 5;align-self:start;min-width:0;zoom:var(--cz);background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:10px}
 #board .dstand[hidden],html.m #board .dstand{display:none}
 .dstand .dsh{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}.dstand h3{margin:0;font-size:14px;letter-spacing:.07em;text-transform:uppercase}.dstand .dsn{font-size:12px;color:var(--mute)}.dstand .ld{color:#ff5a5a}
-.dsg{flex:1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px 12px;align-content:space-evenly}
+.dsg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px 12px;align-content:start}
 .dsr{display:grid;grid-template-columns:20px minmax(0,1fr) 40px 32px 24px;align-items:center;gap:3px;padding:3px 4px;border-radius:6px;font-size:12.5px}.dsr:nth-child(even){background:rgba(127,141,179,.09)}
 .dsr>span:nth-child(n+3){text-align:right}.dsr.hd{font-size:10px;letter-spacing:.05em;text-transform:uppercase;color:var(--mute);background:none}.dsr.hd b{grid-column:1/3;font-size:11.5px;color:#9fb4ff;white-space:nowrap}
 .dsr .t{font-weight:700}.dsr .mk{font-style:normal;font-weight:800;color:#ff6b6b;margin-left:3px}.dsr .t.gd{color:#f2b705}.dsr .t.gn{color:#3ddc84}.dsr .t.bl{color:#5aa9ff}.dsr .mv{font-size:10.5px;font-weight:700}.dsr .mv.u{color:#3ddc84}.dsr .mv.d{color:#ff6b6b}
