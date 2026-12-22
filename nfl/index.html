@@ -177,6 +177,14 @@ h2{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute
 /* Card scale: zoom enlarges everything in a card; track widths below are the old 380-440px times the same factor. */#board{--cz:1.32}#board .g{min-width:0;zoom:var(--cz)}#board{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,502px),581px));justify-content:center;gap:10px}
 #board h2{grid-column:1/-1;margin:18px 0 0}
 #board .rowsep{grid-column:1/-1;height:0}
+#board .dstand{grid-column:-3 / -1;grid-row:span 5;min-width:0;zoom:var(--cz);background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:10px}
+#board .dstand[hidden],html.m #board .dstand{display:none}
+.dstand .dsh{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}.dstand h3{margin:0;font-size:14px;letter-spacing:.07em;text-transform:uppercase}.dstand .dsn{font-size:12px;color:var(--mute)}.dstand .ld{color:#ff5a5a}
+.dsg{flex:1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px 12px;align-content:space-evenly}
+.dsr{display:grid;grid-template-columns:20px minmax(0,1fr) 40px 32px 24px;align-items:center;gap:3px;padding:3px 4px;border-radius:6px;font-size:12.5px}.dsr:nth-child(even){background:rgba(127,141,179,.09)}
+.dsr>span:nth-child(n+3){text-align:right}.dsr.hd{font-size:10px;letter-spacing:.05em;text-transform:uppercase;color:var(--mute);background:none}.dsr.hd b{grid-column:1/3;font-size:11.5px;color:#9fb4ff;white-space:nowrap}
+.dsr .t{font-weight:700}.dsr .mk{font-style:normal;font-weight:800;color:#ff6b6b;margin-left:3px}.dsr .t.gd{color:#f2b705}.dsr .t.gn{color:#3ddc84}.dsr .t.bl{color:#5aa9ff}.dsr .mv{font-size:10.5px;font-weight:700}.dsr .mv.u{color:#3ddc84}.dsr .mv.d{color:#ff6b6b}
+.dsr.o-lv{box-shadow:inset 0 0 0 1.5px #3ddc84}.dsr.o-sp{box-shadow:inset 0 0 0 1.5px #f2b705}
 .g{margin:0}
 #board .w{grid-template-columns:repeat(2,minmax(0,1fr))}
 /* Share row tracks across the cards in a row so sections line up horizontally */
@@ -1191,7 +1199,7 @@ function eqChips(){
 }
 /* Desktop: pin the whole info bar while the cards scroll, but only when it takes up no more than 40% of the window. */
 function stickyFit(){const hd=document.querySelector("header");if(!hd)return;hd.classList.remove("stk");if(document.documentElement.classList.contains("m"))return;hd.classList.add("stk");const sp=hd.offsetHeight;hd.classList.remove("stk");if(hd.offsetHeight<=innerHeight*0.4)hd.classList.add("stk");}
-{const _render=render;render=function(){_render.apply(this,arguments);try{cardMore();eqChips();stickyFit();indcFit();}catch(e){}try{bkRender();}catch(e){}try{dfRender();}catch(e){}try{bkPlace();}catch(e){}};}
+{const _render=render;render=function(){_render.apply(this,arguments);try{cardMore();standFit();eqChips();stickyFit();indcFit();}catch(e){}try{bkRender();}catch(e){}try{dfRender();}catch(e){}try{bkPlace();}catch(e){}};}
 addEventListener("resize",()=>{try{eqChips();stickyFit();}catch(e){}});
 /* Remember each retractable-roof game's roof status once the game has begun (the roof is decided by then), so a reload shows it right away
    instead of the open-air precip chip until RotoWire has been checked again. Kept in this browser's localStorage for 10 days. */
@@ -1532,6 +1540,29 @@ function renderClinchCard(){
   const lines=[...open,...wait,...done];
   el.innerHTML=`<h2>Potential Clinch Scenarios</h2>`+(lines.length?lines.join(""):`<div class="cl none">No clinch scenarios this week</div>`);
 }
+/* Desktop only: once nothing but Monday night is left in the current week, a two-card-wide table of all eight divisions sits beside that game.
+   A live score counts as if it were final, so the order moves with the game. */
+const isMNF=g=>new Date(g.kickoff).toLocaleDateString("en-US",{timeZone:"America/New_York",weekday:"short"})==="Mon";
+function standCard(){
+  if(curWeek!==nowWeek)return "";
+  const left=games.filter(g=>!isPlayed(g));
+  if(!left.length||left.length===games.length||!left.every(isMNF))return "";
+  const D=seedData();if(!D)return "";
+  const {base,proj,rows}=D,rec=t=>rows[t]||STDROWS[t],pct=r=>(r.w+.5*(r.tt||0))/Math.max(1,r.w+r.l+(r.tt||0));
+  const div=d=>{const ts=DIVS[d].filter(t=>proj[t]&&rec(t)).sort((a,b)=>proj[a].dr-proj[b].dr);if(!ts.length)return "<div></div>";
+    const top=rec(ts[0]),net=r=>r.w-r.l;
+    return `<div><div class="dsr hd"><b>${esc(d)}</b><span>W-L</span><span>Pct</span><span>GB</span></div>`+ts.map(t=>{
+      const r=rec(t),o=STD[t]||{},z=gStat(t),mv=base[t]?base[t].dr-proj[t].dr:0,gb=(net(top)-net(r))/2;
+      return `<div class="dsr${z&&(z.k==="lv"||z.k==="sp")?" o-"+z.k:""}" title="${esc(t+sdTip(t))}"><span class="mv ${mv>0?"u":mv<0?"d":""}">${mv>0?"▲"+mv:mv<0?"▼"+(-mv):""}</span><span class="t ${o.top?"gd":o.champ?"gn":o.clinch?"bl":""}">${esc(t)}${o.elim?'<i class="mk" title="Eliminated">e</i>':""}</span><span>${r.w}-${r.l}${r.tt?"-"+r.tt:""}</span><span>${pct(r).toFixed(3).replace(/^0/,"")}</span><span>${gb>0?gb:"—"}</span></div>`;}).join("")+`</div>`;};
+  const note=left.map(g=>{const z=gStat(g.away),S=g.score;
+    return z&&(z.k==="lv"||z.k==="sp")&&S?`<span class="ld">●</span> ${z.k==="lv"?"LIVE":"SUSPENDED"} ${esc(g.away)} ${S.a} @ ${esc(g.home)} ${S.h}${z.ck?" · "+esc(z.ck):""} (counted as it stands)`:`Still to play: ${esc(g.away)} @ ${esc(g.home)}${z?", "+esc(z.ko):""}`;}).join(" · ");
+  return `<section class="dstand" aria-label="Division standings"><div class="dsh"><h3>Division Standings</h3><span class="dsn">${note}</span></div><div class="dsg">${["AFC","NFC"].flatMap(c=>["East","North","South","West"].map(n=>div(c+" "+n))).join("")}</div></section>`;
+}
+/* The standings table shows only when two card widths are free on the top row, beside the Monday night game; otherwise it is hidden. */
+function standFit(){const b=$("board"),c=b.querySelector(".dstand");if(!c)return;c.hidden=true;
+  const cols=getComputedStyle(b).gridTemplateColumns.split(" ").length,mnf=b.querySelectorAll("article.g:not(.is-played)").length;
+  c.hidden=cols-mnf<2;}
+addEventListener("resize",()=>{try{standFit();eqChips();}catch(e){}});
 function render(){
   effStats(); RK=ranks(); renderClinchCard(); renderElimCard(); renderWxCard(); setTimeout(ensureLeaders,0); setTimeout(fitHeader,0); setTimeout(ensurePreOU,0);
   $("status").innerHTML=`<b>Week ${curWeek}</b> · ${mode==="live"?"Live data":"Snapshot"} · updated ${esc(new Date(asOf).toLocaleString(undefined,{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"}))} · times in your local zone · Moneyline: DraftKings via ESPN`;
@@ -1541,7 +1572,7 @@ function render(){
     .sort((a,b)=>(isPlayed(a)-isPlayed(b))||(new Date(a.kickoff)-new Date(b.kickoff))||(playoffScore(a)-playoffScore(b)));
   let out="",sepDone=false;
   for(const g of list){
-    if(isPlayed(g)&&!sepDone){sepDone=true;if(out)out+=`<div class="rowsep" aria-hidden="true"></div>`;}
+    if(isPlayed(g)&&!sepDone){sepDone=true;try{out+=standCard();}catch(e){}if(out)out+=`<div class="rowsep" aria-hidden="true"></div>`;}
     const d=new Date(g.kickoff), v=V[g.home]||{n:g.venueName||"Unknown venue",roof:g.espnIndoor?"dome":"open"}, closed=(v.roof==="ret"||v.roof==="can")&&!!g.roofClosed,rf=closed?"dome":v.roof,R=closed?{...ROOF.dome,label:"Roof CLOSED"}:(v.roof==="ret"&&g.roofOpen)?{...ROOF.ret,cls:"dome"}:ROOF[v.roof];
     const flags=computeFlags(g,rf), fv=favFlags(g.aml,g.hml);
     out+=`<article class="g${isPlayed(g)?" is-played":isSusp(g)?" is-susp":isLive(g)?" is-live":isPregame(g)?" is-pre":isFuture(g)?" is-fut":""}">
