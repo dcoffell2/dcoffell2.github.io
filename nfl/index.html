@@ -158,7 +158,7 @@ h2{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute
 .tmn{color:#fff;font-weight:800}
 @keyframes blinkUp{0%{background:#1fa64a;color:#fff}100%{background:transparent}}
 @keyframes blinkDn{0%{background:#d32f2f;color:#fff}100%{background:transparent}}
-.l4 .up{animation:blinkUp 1s linear 1;border-radius:4px}.l4 .dn{animation:blinkDn 1s linear 1;border-radius:4px}
+.l4 .opps{grid-column:1/-1;text-align:center;font-size:11.5px;color:var(--ink);margin-top:2px}.l4 .opps span{color:var(--mute)}.l4 .up{animation:blinkUp 1s linear 1;border-radius:4px}.l4 .dn{animation:blinkDn 1s linear 1;border-radius:4px}
 .l4{grid-column:1/-1;margin-top:6px;border-top:1px solid var(--line);padding-top:4px}
 .l4>summary{list-style:none;cursor:pointer;text-align:center;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);padding:4px 0;user-select:none}
 .l4>summary::-webkit-details-marker{display:none}
@@ -1343,10 +1343,12 @@ const l4Block=t=>{const x=L4[t],q=LDR[t];
   const pl=(n,vals)=>`<div class="pl"><span class="pn">${esc(n)}</span>${cells(vals)}</div>`;
   const lc=(tt,labs)=>`<div class="lc"><span class="t">${tt}</span>${cells(labs)}</div>`;
   const rp=(k)=>x&&x.rk[k]?rk(x.rk[k]):"";
+  /* opponents in those games, most recent first */
+  const ol=lastN(t).map(g=>g.a===t?g.h:g.a), opps=ol.length?`<div class="opps"><span>OPPs:</span> ${ol.map(esc).join(", ")}</div>`:"";
   const top=x?`<div class="tg">${row("k",`<b class="tmn">${esc(t)}</b> · offense`,"defense")}
    ${row("yd","Pts/G: "+v(x.pf,1)+rp("pf"),v(x.pa,1)+rp("pa"))}
    ${row("yd","PassYd/G: "+v(x.pe)+rp("pe"),v(x.pd)+rp("pd"))}
-   ${row("yd","RushYd/G: "+v(x.ye)+rp("ye"),v(x.yd)+rp("yd"))}</div>`:`<div class="tg">${row("k",`<b class="tmn">${esc(t)}</b> · offense`,"defense")}${row("yd","…","…")}</div>`;
+   ${row("yd","RushYd/G: "+v(x.ye)+rp("ye"),v(x.yd)+rp("yd"))}${opps}</div>`:`<div class="tg">${row("k",`<b class="tmn">${esc(t)}</b> · offense`,"defense")}${row("yd","…","…")}</div>`;
   const bot=q?`<div class="ld">${lc("Passing",["yds","TD","INT"])}${q.p.map(a=>pl(a[0],[f(a[1]),f(a[2]),f(a[3])])).join("")}
    ${lc("Rushing",["yds","att","TD"])}${q.r.map(a=>pl(a[0],[f(a[1]),f(a[2]),f(a[3])])).join("")}
    ${lc("Receiving",["yds","tgt","rec","TD"])}${q.c.map(a=>pl(a[0],[f(a[1]),f(a[2]),f(a[3]),f(a[4])])).join("")}</div>`:`<div class="ld"><div class="lc"><span class="t">Loading leaders…</span></div></div>`;
