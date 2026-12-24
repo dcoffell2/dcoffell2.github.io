@@ -98,7 +98,7 @@ h2{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute
   <div class="banner" id="banner" hidden></div>
 </header>
 <main id="board"></main>
-  <footer class="legend foot">Weather flags by position: green favorable · yellow caution · red unfavorable · gray neutral. QB/WR: wind 10+ mph caution, 20+ mph (or gusts 30+) unfavorable; rain/snow and wind-plus-cold each add a level. RB: favorable in wind or rain/snow. TE: favorable in rain/snow. Domes and unresolved retractable roofs stay neutral. ↔ in the wind chip marks a cross-wind (wind 10+ mph blowing across the field, using approximate stadium orientations).<span class="viewsw">View: <a id="vwM">Mobile</a> · <a id="vwD">Desktop</a></span></footer>
+  <footer class="legend foot">Weather flags by position: green favorable · yellow caution · red unfavorable · gray neutral. QB/WR: wind 10+ mph (or gusts 20+) caution, sustained wind 20+ mph unfavorable; rain/snow and wind-plus-cold each add a level. RB: favorable in snow, caution in rain. TE: caution in rain/snow. Domes and unresolved retractable roofs stay neutral. ↔ in the wind chip marks a cross-wind (wind 10+ mph blowing across the field, using approximate stadium orientations).<span class="viewsw">View: <a id="vwM">Mobile</a> · <a id="vwD">Desktop</a></span></footer>
 
 <style>
 .g{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:8px;display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:auto auto auto auto 1fr;gap:10px 12px;align-items:start}
@@ -218,7 +218,7 @@ h2{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute
 .w .played .n{color:#fff;font-size:16px;font-weight:700;letter-spacing:.01em}
 .w .played{background:#d32f2f}
 .w .played.susp{background:#f2b705}.w .played.susp .n,.w .played.susp .fs,.w .played.susp .pa,.w .played.susp .sclk{color:#000}.w .played.susp .n{font-size:22px;font-weight:800;letter-spacing:.08em;display:block;margin-bottom:14px}.w .played.susp .sclk{display:block;margin-top:4px;font-size:15px;font-weight:700;font-variant-numeric:tabular-nums}
-.flags{grid-column:1/-1;display:block}
+.flags{grid-column:1/-1;display:flex;flex-direction:column;align-self:stretch}.flags>.wximp,.flags>.fchips:has(.dm){flex:1 0 auto}.wximp.none{display:flex;align-items:center;justify-content:center;min-height:22px;font-size:13px;font-weight:600;color:#8b95b0}.wximp{margin-top:8px;background:#1a2133;border-radius:10px;padding:6px 8px;color:#d5dbeb}.wxh{font-size:10.5px;text-transform:uppercase;letter-spacing:.05em;color:#8b95b0;margin-bottom:2px}.wximp table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:13px;font-variant-numeric:tabular-nums}.wximp th,.wximp td{text-align:center;padding:2px 0;font-weight:700}.wximp th{color:#aab6f5;font-size:11.5px}.wximp tr>th:first-child{width:30%;text-align:left;color:#d5dbeb;font-weight:600}.wximp .dn{color:#ff7b72}.wximp .up{color:#5fd68a}.wximp .z{color:#6b7594;font-weight:400}
 .fc.dm{grid-column:1/-1;background:#1479b8;color:#fff;padding:9px 6px;flex-direction:row;align-items:center;justify-content:center}.fchips{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
 .fc{position:relative;font-size:13px;padding:6px 6px;border-radius:10px;font-weight:600;text-align:center;line-height:1.2}
 .fc b{display:block;font-weight:700;font-size:14px}
@@ -734,23 +734,25 @@ function computeFlags(g,roof){
   if(isPlayed(g)||isLive(g)) return null;
   const neutral=(note,short)=>({note,items:POS.map(pos=>({pos,lvl:"neu",why:note,shorts:[short]}))});
   if(roof==="dome") return neutral("Indoors — weather doesn't apply","Indoors");
-  if(roof==="ret") return neutral("Retractable roof: flags off until roof status is known","Roof TBD");
+  if(roof==="ret"&&!g.roofOpen) return neutral("Retractable roof: flags off until roof status is known","Roof TBD");
   const w=g.wx; if(!w||w.err||w.none||w.wind==null) return neutral("No forecast data loaded yet","No forecast");
   const C=FLAG_CFG, r=Math.round;
-  const windLvl=(w.wind>=C.windBad||w.gust>=C.gustBad)?2:(w.wind>=C.windCaution||w.gust>=C.gustCaution)?1:0;
+  /* Gusts raise the level to caution at most: the weather study only measured sustained wind. */
+  const windLvl=w.wind>=C.windBad?2:(w.wind>=C.windCaution||w.gust>=C.gustCaution)?1:0;
   const precip=roof!=="can"&&w.type&&w.type!=="None";   /* covered stadium blocks rain/snow, not wind */
   const cold=w.temp<=C.coldTemp&&windLvl>=1;
   const why=[], sh=[];
   /* Wind reasons are shown as thresholds crossed, not exact forecast numbers. */
   const wp=[];
   if(w.wind>=C.windBad)wp.push(`Wind >${C.windBad}`);else if(w.wind>=C.windCaution)wp.push(`Wind >${C.windCaution}`);
-  /* Gusts are listed only when they add information: skip them when they land on the same threshold as the sustained wind. */
-  const wT=w.wind>=C.windBad?C.windBad:w.wind>=C.windCaution?C.windCaution:0, gT=w.gust>=C.gustBad?C.gustBad:w.gust>=C.gustCaution?C.gustCaution:0;
-  if(gT&&!wp.length)wp.push(`Gusts >${gT}`);   /* wind outranks gusts: gusts show only when sustained wind has no flag */
+  /* Gusts are listed only when they add information: when they cross a higher tier than the sustained wind does. */
+  const wT=w.wind>=C.windBad?2:w.wind>=C.windCaution?1:0, gT=w.gust>=C.gustBad?2:w.gust>=C.gustCaution?1:0;
+  if(gT>wT)wp.push(`Gusts >${gT===2?C.gustBad:C.gustCaution}`);
   const wpCap=wp.map(x=>x[0].toUpperCase()+x.slice(1));
   if(windLvl){why.push(wp.join(", "));sh.push(...wpCap);}
   if(precip){why.push(w.type);sh.push(w.type);}
   if(cold){why.push(`Cold ${r(w.temp)}°`);sh.push(`Cold ${r(w.temp)}°`);}
+  const snowy=precip&&/snow/i.test(w.type);
   const none=sh.length?"No clear edge":"No Concerns";
   const runCause=[...(windLvl?wpCap:[]),...(precip?[w.type]:[])];
   const score=windLvl+(precip?1:0)+(cold?1:0);
@@ -759,8 +761,8 @@ function computeFlags(g,roof){
   const items=[
     {pos:"QB",lvl:air,why:bad,shorts:sh.length?sh:["No Concerns"]},
     {pos:"WR",lvl:air,why:bad,shorts:sh.length?sh:["No Concerns"]},
-    {pos:"RB",lvl:(windLvl>=1||precip)?"grn":"neu",why:(windLvl>=1||precip)?"Poor passing weather tends to push offenses toward the run":"Mild conditions",shorts:runCause.length?runCause:[none]},
-    {pos:"TE",lvl:precip?"grn":"neu",why:precip?"Rain/snow tends to shift targets to short-area routes":"Mild conditions",shorts:[precip?w.type:none]}
+    {pos:"RB",lvl:precip?(snowy?"grn":"yel"):"neu",why:precip?(snowy?"Running backs have averaged more points in snow since 2000":"Running backs have averaged fewer points in rain since 2000"):windLvl>=1?"No clear running back edge from wind":"Mild conditions",shorts:precip?runCause:[none]},
+    {pos:"TE",lvl:precip?"yel":"neu",why:precip?"Tight ends have averaged fewer points in rain and snow since 2000":"Mild conditions",shorts:[precip?w.type:none]}
   ];
   return {note:why.length?why.join(" · "):"Mild conditions",items};
 }
@@ -828,6 +830,23 @@ const hfHtml=(g,live)=>{const open=HFOPEN.has(String(g.id));
   const fld=F?` | <span class="pi fcn" title="${esc(F.why)}">Exp. Field: <b class="${F.cls}">${F.t}</b></span>`:"";
   const prior=!live&&openAir&&P?`<span class="hpr" title="Precipitation in the 6 hours before kickoff (modeled estimate, liquid equivalent)">${none(P.h6)?`<span class="pi">Last 6H Precip: None</span>`:`<span class="pi">Last 6H Precip: ${pf(P.h6)}</span>`}${fld}${v&&v.roof==="ret"&&roofTBD(g)?` <span class="tbd">Roof TBD</span>`:""}</span>`:"";
   return `<div class="hfw"><div class="hfl"><a class="rl hf" href="#" data-id="${esc(g.id)}">hourly forecast ${open?"▴":"▾"}</a>${prior}</div>${body}</div>`;};
+/* Average PPR points per game gained or lost in each condition, regular season 2000 through 2026 Week 15, against the same player's
+   normal games that season (source: nflverse). Order: QB, RB, WR, TE, K, D/ST. null = too close to zero to tell from chance. */
+const WXIMP={rain:["Rain",298,[-2.4,-0.6,-1.4,-1.1,-1.1,0.8]],snow:["Snow",64,[null,1.6,-1.2,-1.6,-1.8,null]],
+  w15:["Wind 15–19",469,[-1.5,null,-0.9,null,-0.8,1.0]],w20:["Wind 20+",175,[-1.8,null,-1.1,-1.3,-0.8,1.0]],
+  cold:["Cold 21–32°",226,[null,null,-0.7,-0.8,-1.2,null]],frigid:["20° or colder",75,[-2.5,null,-1.6,null,-0.9,1.2]],heat:["Heat 85°+",261,[null,-1.5,-0.6,-0.9,null,1.0]]};
+function wxImpact(g,roof,flags){
+  if(roof==="ret"&&g.roofOpen)roof="open";
+  const w=g.wx;if(isPlayed(g)||isLive(g)||isSusp(g)||roof==="dome"||roof==="ret"||!w||w.err||w.none||w.wind==null)return"";
+  const ko=Math.floor(new Date(g.kickoff).getTime()/3600000)*3600000,h=(g.hrs||[]).find(x=>x.t===ko),wind=h?h.wind:w.wind,keys=[];
+  if(roof!=="can"&&w.pop>=HEAVY_PRECIP){if(/snow|mix/i.test(w.type))keys.push("snow");else if(/rain/i.test(w.type))keys.push("rain");}
+  if(wind>=20)keys.push("w20");else if(wind>=15)keys.push("w15");
+  if(w.temp<=20)keys.push("frigid");else if(w.temp<=32)keys.push("cold");else if(w.temp>=85)keys.push("heat");
+  /* "measured" when a chip is flagged but the forecast is under the study's thresholds */
+  if(!keys.length)return `<div class="wximp none">No ${flags&&flags.items.some(i=>i.lvl!=="neu")?"measured ":""}fantasy impact</div>`;
+  const cell=v=>v==null?`<td class="z" title="No clear effect">–</td>`:`<td class="${v<0?"dn":"up"}">${v>0?"+":"−"}${Math.abs(v).toFixed(1)}</td>`;
+  return `<div class="wximp" title="Average PPR points per game since 2000, compared with the same player's normal-weather games. Conditions overlap, so don't add the rows together."><div class="wxh">Weather impact since 2000 · avg PPR pts</div><table><tr><th></th>${["QB","RB","WR","TE","K","D/ST"].map(x=>`<th>${x}</th>`).join("")}</tr>${keys.map(k=>`<tr><th scope="row" title="${WXIMP[k][1]} games">${WXIMP[k][0]}</th>${WXIMP[k][2].map(cell).join("")}</tr>`).join("")}</table></div>`;
+}
 function flagsHtml(f){
   if(!f) return "";
   return `<div class="fchips">${f.items.map(i=>`<span class="fc ${i.lvl}" title="${esc(i.pos+": "+WORD[i.lvl]+" — "+i.why)}"><b>${i.pos}</b><span class="wy">${(i.shorts||[]).map(t=>`<span class="why">${esc(t)}</span>`).join("")}</span><span class="sr"> ${WORD[i.lvl]}</span></span>`).join("")}</div>`;
@@ -1601,7 +1620,7 @@ function render(){
       const pj=roofProj(g);return pj?`Roof Proj. <b class="pj ${pj==="open"?"o":"c"}">${pj==="open"?"Open":"Closed"}</b>`:"Roof TBD";})()}</span>`}${roofTBD(g)&&roofUrl(g)?` <a class="rl" href="${roofUrl(g)}" target="_blank" rel="noopener" title="Stadium Roof Status (unofficial projection until the roof is announced)">roof info ↗</a>`:""}${(()=>{if(isPlayed(g)||rf==="dome")return"";const t=ptypeOf(g);return t===PT_NONE?"":pBadge(t,rf,g.wx?.pop==null?null:Math.round(g.wx.pop)).replace("class=\"pb","class=\"pb ptb");})()}${(()=>{const c=curWeek>=14&&curWeek===nowWeek&&pre(g)?[g.away,g.home].filter(t=>couldClinchTop(t,t===g.away?g.home:g.away)):[];return c.length?`<span class="clinchg">Pot. #1 Clinch: ${esc(c.join(", "))}</span>`:"";})()}${(()=>{const c=curWeek>=14&&curWeek===nowWeek&&pre(g)?[g.away,g.home].filter(t=>couldClinchDivision(t,t===g.away?g.home:g.away)):[];return c.length?`<span class="clinchg">Pot. Clinch: ${esc(c.join(", "))}</span>`:"";})()}${(()=>{const e=curWeek>=14&&curWeek===nowWeek&&pre(g)?[g.away,g.home].filter(t=>wouldBeEliminated(t,t===g.away?g.home:g.away)):[];return e.length?`<span class="elimg">Elim Game: ${esc(e.join(", "))}</span>`:"";})()}${(()=>{if(!isPlayed(g)||!stdIn(g))return"";const o=gameOutcome(g);return o.top.map(t=>`<span class="clinchg done">Clinched ${esc(STD[t].div.slice(0,3))} #1 Seed: ${esc(t)}</span>`).join("")+o.div.map(t=>`<span class="clinchg done">Clinched ${esc(STD[t].div)}: ${esc(t)}</span>`).join("")+(o.elim.length?`<span class="elimg done">Eliminated: ${esc(o.elim.join(", "))}</span>`:"");})()}${DIV_OF[g.home]&&DIV_OF[g.home]===DIV_OF[g.away]?'<span class="riv">Division Rivals</span>':""}</div>
       ${isLive(g)?`<div class="lvw">`:""}<div class="bn${isLive(g)?(approach(g)?" lvb ap":" lvb"):isPregame(g)?" pre":""}">${isLive(g)?`<span>LIVE</span>${(()=>{const a=approach(g);return a?`<span class="apb ${a==="Snow"?"sn":"rn"}">${a} approaching</span>`:"";})()}`:isPregame(g)?`<span>PREGAME</span><span>·</span><span>Kickoff in <span class="cd${msToKick(g)<600000?" hot":""}" data-k="${esc(g.kickoff)}">${fmtCd(msToKick(g))}</span></span>`:""}</div>${isLive(g)?`${rf!=="dome"?hfHtml(g,true):`<div class="hfw"><div class="hfl"><span class="rl indr" data-id="${esc(g.id)}">Indoors - no forecast needed.</span></div></div>${HFOPEN.has(String(g.id))?`<div class="indc" data-id="${esc(g.id)}">Indoors — climate controlled</div>`:""}`}</div>`:""}
       <div class="w${isPlayed(g)||isSusp(g)?" solo tall3":isLive(g)?" livep":rf==="dome"?" solo domew":""}">${wxCells(g,rf)}</div>
-      ${flags&&rf!=="dome"&&!isPlayed(g)&&!isSusp(g)?`<div class="flags" id="f-${esc(g.id)}">${hfHtml(g)}${flagsHtml(flags)}</div>`:rf==="dome"&&!isPlayed(g)&&!isSusp(g)&&!isLive(g)?`<div class="flags"><div class="hfw"><div class="hfl"><span class="rl indr">Indoors - no forecast needed.</span><span class="hpr">${closed?"Roof closed":"Domed stadium"} - field <b class="pr">Pristine</b></span></div></div><div class="fchips"><span class="fc dm">No positional advantage/disadvantage.</span></div></div>`:""}
+      ${flags&&rf!=="dome"&&!isPlayed(g)&&!isSusp(g)?`<div class="flags" id="f-${esc(g.id)}">${hfHtml(g)}${flagsHtml(flags)}${wxImpact(g,rf,flags)}</div>`:rf==="dome"&&!isPlayed(g)&&!isSusp(g)&&!isLive(g)?`<div class="flags"><div class="hfw"><div class="hfl"><span class="rl indr">Indoors - no forecast needed.</span><span class="hpr">${closed?"Roof closed":"Domed stadium"} - field <b class="pr">Pristine</b></span></div></div><div class="fchips"><span class="fc dm">No fantasy impact</span></div></div>`:""}
       <div class="ts${isLive(g)?" nostat":""}">${isLive(g)?"":tstat(g.away)+tstat(g.home)}${l4Section(g)}</div>
     </article>`;
   }
