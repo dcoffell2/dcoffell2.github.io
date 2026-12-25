@@ -134,11 +134,11 @@ h2{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute
 .elimg{margin-top:auto;background:#d32f2f;color:#fff;font-size:12px;font-weight:700;line-height:15px;padding:2.5px 10px;border-radius:99px;white-space:nowrap;animation:livepulse 1s ease-in-out infinite}.st{max-width:215px}.clinchg,.elimg{white-space:normal;text-align:center;line-height:1.25}.elimg+.riv,.clinchg+.clinchg,.clinchg+.elimg,.clinchg+.riv{margin-top:6px}
 .cl .upd{font-style:normal;font-size:.85em;opacity:.65;white-space:nowrap}.clinchg.done,.elimg.done{animation:none}.clinchg{margin-top:auto;background:#f2b705;color:#000;font-size:12px;font-weight:700;line-height:15px;padding:2.5px 10px;border-radius:99px;white-space:nowrap;animation:livepulse 1s ease-in-out infinite}
 .riv{margin-top:auto;padding-top:0;background:#ef6c00;color:#fff;font-size:12px;font-weight:700;line-height:15px;padding:2.5px 10px;border-radius:99px;white-space:nowrap}
-.w{grid-row:3}.flags,.lvw{grid-row:4;grid-column:1/-1}.lvw .bn.lvb{margin-top:0!important}.lvw .hfw{margin:8px 0 0}.ts{grid-row:5}
+.w{grid-row:3}.flags,.lvw{grid-row:4;grid-column:1/-1}.lvw .hfw{margin:0}.ts{grid-row:5}
 .bn{grid-column:1/-1;grid-row:2;display:flex;align-items:center;justify-content:center;gap:10px;border-radius:8px;padding:7px 10px;font-weight:700;font-size:13px;letter-spacing:.04em}
 .bn:empty{display:none}
 .bn.pre{background:#f2b705;color:#000;border-radius:8px}
-.bn .apb{font-size:12px;font-weight:800;letter-spacing:.03em;padding:1px 9px;border-radius:99px;animation:apflash .9s steps(1) infinite}.bn .apb.rn{background:#1e88e5;color:#fff}.bn .apb.sn{background:#e3f2fd;color:#0b3a66}@keyframes apflash{0%,49%{opacity:1}50%,100%{opacity:.2}}.bn.lvb.ap{animation:none}.bn.lvb{grid-row:4;align-self:stretch;background:#067a31;color:#fff;border-radius:8px;animation:livepulse 1.2s ease-in-out infinite}
+.apb{font-size:12px;font-weight:800;letter-spacing:.03em;padding:1px 9px;border-radius:99px;animation:apflash .9s steps(1) infinite}.apb.rn{background:#1e88e5;color:#fff}.apb.sn{background:#e3f2fd;color:#0b3a66}@keyframes apflash{0%,49%{opacity:1}50%,100%{opacity:.2}}.w .lpills{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px;margin:4px 0 2px}.w .lpill{font-size:12px;font-weight:800;letter-spacing:.06em;padding:1px 12px;border-radius:99px;background:#067a31;color:#fff;animation:livepulse 1.2s ease-in-out infinite}
 .bn .cd{font-size:13px;font-weight:700;font-variant-numeric:tabular-nums;color:#000;padding:1px 6px;border-radius:6px}
 .bn .cd.hot{background:#d32f2f;color:#fff;animation:livepulse 1s ease-in-out infinite}
 .g.is-fut{border-color:#2f8fd8;box-shadow:0 0 0 1px #2f8fd8}
@@ -1449,7 +1449,7 @@ function liveCells(g){
   const dd=L.down?`<span class="lt">${esc(L.down)}</span>`:"";
   let ko2="";if(mode==="live"&&/^Q2/.test(L.clk||"")&&(twoMin(L.clk)||/half/i.test(L.detail||""))&&!/delay|suspend/i.test(L.detail||"")){
     if(g.ko2)ko2=`<span class="lt ko2"><b>${esc(g.ko2)}</b> gets the ball to start the 2nd half</span>`;else setTimeout(loadKo2,0,g);}
-  return `<div class="lc"><span class="ls">${score}</span>${(()=>{const ok=L.clk&&!/half|end of|delay|suspend/i.test(L.detail||"");return `<span class="lt${ok&&twoMin(L.clk)?" tmw":""}">${esc(ok?L.clk:(L.detail||"—"))}</span>`;})()}${dd}${ko2}</div>`;
+  return `<div class="lc"><span class="ls">${score}</span>${(()=>{const ok=L.clk&&!/half|end of|delay|suspend/i.test(L.detail||"");return `<span class="lt${ok&&twoMin(L.clk)?" tmw":""}">${esc(ok?L.clk:(L.detail||"—"))}</span>`;})()}${dd}${ko2}${(()=>{const a=approach(g);return `<span class="lpills"><span class="lpill">LIVE</span>${a?`<span class="apb ${a==="Snow"?"sn":"rn"}">${a} approaching</span>`:""}</span>`;})()}</div>`;
 }
 function wxCells(g,roof){
   if(isSusp(g)){
@@ -1599,7 +1599,7 @@ function standCard(){
 }
 /* The standings table shows only when two card widths are free on the top row, beside the Monday night game; otherwise it is hidden. */
 function standFit(){const b=$("board"),c=b.querySelector(".dstand");if(!c)return;c.hidden=true;
-  const cols=getComputedStyle(b).gridTemplateColumns.split(" ").length,mnf=b.querySelectorAll("article.g:not(.is-played)").length;
+  const cols=getComputedStyle(b).gridTemplateColumns.split(" ").length,mnf=b.querySelectorAll("article.g.inprog").length||b.querySelectorAll("article.g:not(.is-played)").length;
   c.hidden=cols-mnf<2;}
 addEventListener("resize",()=>{try{standFit();eqChips();}catch(e){}});
 function render(){
@@ -1607,25 +1607,31 @@ function render(){
   $("status").innerHTML=`<b>Week ${curWeek}</b> · ${mode==="live"?"Live data":"Snapshot"} · updated ${esc(new Date(asOf).toLocaleString(undefined,{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"}))} · times in your local zone · Moneyline: DraftKings via ESPN`;
   const wk=$("weeks"); if(!wk.children.length){for(let i=1;i<=18;i++){const b=document.createElement("button");b.textContent=i;b.dataset.w=i;wk.appendChild(b);}}
   [...wk.children].forEach(b=>{const n=+b.dataset.w,on=n===curWeek;b.classList.toggle("on",on);b.classList.toggle("done",n<nowWeek);b.classList.toggle("now",n===nowWeek);if(on)b.setAttribute("aria-current","true");else b.removeAttribute("aria-current");b.disabled=mode!=="live";b.title=mode!=="live"?"Week selection needs live data (not available in this saved snapshot)":"Show Week "+n+(n<nowWeek?" (completed)":n===nowWeek?" (current week)":"");});
+  /* Games in progress (including ones stopped partway) lead the board on rows of their own, then upcoming, then finished. */
+  const inProg=g=>!isPlayed(g)&&(isLive(g)||(isSusp(g)&&!!g.live?.clk)), grp=g=>inProg(g)?0:isPlayed(g)?2:1;
   const list=[...games]
-    .sort((a,b)=>(isPlayed(a)-isPlayed(b))||(new Date(a.kickoff)-new Date(b.kickoff))||(playoffScore(a)-playoffScore(b)));
-  let out="",sepDone=false;
+    .sort((a,b)=>(grp(a)-grp(b))||(new Date(a.kickoff)-new Date(b.kickoff))||(playoffScore(a)-playoffScore(b)));
+  const sep=`<div class="rowsep" aria-hidden="true"></div>`,live=list.some(inProg);
+  let out="",sepDone=false,liveDone=!live,stand="";try{stand=standCard();}catch(e){}
   for(const g of list){
-    if(isPlayed(g)&&!sepDone){sepDone=true;try{out+=standCard();}catch(e){}if(out)out+=`<div class="rowsep" aria-hidden="true"></div>`;}
+    /* the standings card belongs to the top row: after the live games, or after the upcoming ones when none are live */
+    if(!liveDone&&!inProg(g)){liveDone=true;out+=stand+sep;stand="";if(isPlayed(g))sepDone=true;}
+    if(isPlayed(g)&&!sepDone){sepDone=true;out+=stand;stand="";if(out)out+=sep;}
     const d=new Date(g.kickoff), v=V[g.home]||{n:g.venueName||"Unknown venue",roof:g.espnIndoor?"dome":"open"}, closed=(v.roof==="ret"||v.roof==="can")&&!!g.roofClosed,rf=closed?"dome":v.roof,R=closed?{...ROOF.dome,label:"Roof CLOSED"}:(v.roof==="ret"&&g.roofOpen)?{...ROOF.ret,cls:"dome"}:ROOF[v.roof];
     const flags=computeFlags(g,rf), fv=favFlags(g.aml,g.hml);
-    out+=`<article class="g${isPlayed(g)?" is-played":isSusp(g)?" is-susp":isLive(g)?" is-live":isPregame(g)?" is-pre":isFuture(g)?" is-fut":""}">
+    out+=`<article class="g${inProg(g)?" inprog":""}${isPlayed(g)?" is-played":isSusp(g)?" is-susp":isLive(g)?" is-live":isPregame(g)?" is-pre":isFuture(g)?" is-fut":""}">
       <div class="m"><div class="mt">${tm(g.away,g.ar,g.aml,fv[0],resOf(g,"a"))}<span class="at">@</span>${tm(g.home,g.hr,g.hml,fv[1],resOf(g,"h"))}</div>${isPlayed(g)||isLive(g)||(isSusp(g)&&g.live&&g.live.clk)?"":`<small>${d.getDay()===0?esc(fmtShort(d)):`<span class="offday">${esc(fmtShort(d))}</span>`} · ${esc(fmtTime(d))}</small>`}${g.net?`<small>${esc(g.net)}</small>`:""}${ouLine(g)}</div>
       <div class="st"><div class="v">${esc(v.n)}</div>${V[g.home]&&V[g.home].roof==="ret"&&!roofTBD(g)&&!g.roofOpen&&!g.roofClosed?"":`<span class="roof ${R.cls}" title="${esc(V[g.home]&&V[g.home].roof==="ret"?roofTip(g)+(roofTBD(g)&&roofProj(g)?"\n"+roofProjWhy(g):""):"")}">${(()=>{if(!(V[g.home]&&V[g.home].roof==="ret")||closed)return R.label;
       if(g.roofOpen)return "Roof OPEN";
       if(!roofTBD(g))return "Roof status unknown";
       const pj=roofProj(g);return pj?`Roof Proj. <b class="pj ${pj==="open"?"o":"c"}">${pj==="open"?"Open":"Closed"}</b>`:"Roof TBD";})()}</span>`}${roofTBD(g)&&roofUrl(g)?` <a class="rl" href="${roofUrl(g)}" target="_blank" rel="noopener" title="Stadium Roof Status (unofficial projection until the roof is announced)">roof info ↗</a>`:""}${(()=>{if(isPlayed(g)||rf==="dome")return"";const t=ptypeOf(g);return t===PT_NONE?"":pBadge(t,rf,g.wx?.pop==null?null:Math.round(g.wx.pop)).replace("class=\"pb","class=\"pb ptb");})()}${(()=>{const c=curWeek>=14&&curWeek===nowWeek&&pre(g)?[g.away,g.home].filter(t=>couldClinchTop(t,t===g.away?g.home:g.away)):[];return c.length?`<span class="clinchg">Pot. #1 Clinch: ${esc(c.join(", "))}</span>`:"";})()}${(()=>{const c=curWeek>=14&&curWeek===nowWeek&&pre(g)?[g.away,g.home].filter(t=>couldClinchDivision(t,t===g.away?g.home:g.away)):[];return c.length?`<span class="clinchg">Pot. Clinch: ${esc(c.join(", "))}</span>`:"";})()}${(()=>{const e=curWeek>=14&&curWeek===nowWeek&&pre(g)?[g.away,g.home].filter(t=>wouldBeEliminated(t,t===g.away?g.home:g.away)):[];return e.length?`<span class="elimg">Elim Game: ${esc(e.join(", "))}</span>`:"";})()}${(()=>{if(!isPlayed(g)||!stdIn(g))return"";const o=gameOutcome(g);return o.top.map(t=>`<span class="clinchg done">Clinched ${esc(STD[t].div.slice(0,3))} #1 Seed: ${esc(t)}</span>`).join("")+o.div.map(t=>`<span class="clinchg done">Clinched ${esc(STD[t].div)}: ${esc(t)}</span>`).join("")+(o.elim.length?`<span class="elimg done">Eliminated: ${esc(o.elim.join(", "))}</span>`:"");})()}${DIV_OF[g.home]&&DIV_OF[g.home]===DIV_OF[g.away]?'<span class="riv">Division Rivals</span>':""}</div>
-      ${isLive(g)?`<div class="lvw">`:""}<div class="bn${isLive(g)?(approach(g)?" lvb ap":" lvb"):isPregame(g)?" pre":""}">${isLive(g)?`<span>LIVE</span>${(()=>{const a=approach(g);return a?`<span class="apb ${a==="Snow"?"sn":"rn"}">${a} approaching</span>`:"";})()}`:isPregame(g)?`<span>PREGAME</span><span>·</span><span>Kickoff in <span class="cd${msToKick(g)<600000?" hot":""}" data-k="${esc(g.kickoff)}">${fmtCd(msToKick(g))}</span></span>`:""}</div>${isLive(g)?`${rf!=="dome"?hfHtml(g,true):`<div class="hfw"><div class="hfl"><span class="rl indr" data-id="${esc(g.id)}">Indoors - no forecast needed.</span></div></div>${HFOPEN.has(String(g.id))?`<div class="indc" data-id="${esc(g.id)}">Indoors — climate controlled</div>`:""}`}</div>`:""}
+      ${isLive(g)?`<div class="lvw">`:""}${isLive(g)?"":`<div class="bn${isPregame(g)?" pre":""}">${isPregame(g)?`<span>PREGAME</span><span>·</span><span>Kickoff in <span class="cd${msToKick(g)<600000?" hot":""}" data-k="${esc(g.kickoff)}">${fmtCd(msToKick(g))}</span></span>`:""}</div>`}${isLive(g)?`${rf!=="dome"?hfHtml(g,true):`<div class="hfw"><div class="hfl"><span class="rl indr" data-id="${esc(g.id)}">Indoors - no forecast needed.</span></div></div>${HFOPEN.has(String(g.id))?`<div class="indc" data-id="${esc(g.id)}">Indoors — climate controlled</div>`:""}`}</div>`:""}
       <div class="w${isPlayed(g)||isSusp(g)?" solo tall3":isLive(g)?" livep":rf==="dome"?" solo domew":""}">${wxCells(g,rf)}</div>
       ${flags&&rf!=="dome"&&!isPlayed(g)&&!isSusp(g)?`<div class="flags" id="f-${esc(g.id)}">${hfHtml(g)}${flagsHtml(flags)}${wxImpact(g,rf,flags)}</div>`:rf==="dome"&&!isPlayed(g)&&!isSusp(g)&&!isLive(g)?`<div class="flags"><div class="hfw"><div class="hfl"><span class="rl indr">Indoors - no forecast needed.</span><span class="hpr">${closed?"Roof closed":"Domed stadium"} - field <b class="pr">Pristine</b></span></div></div><div class="fchips"><span class="fc dm">No fantasy impact</span></div></div>`:""}
       <div class="ts${isLive(g)?" nostat":""}">${isLive(g)?"":tstat(g.away)+tstat(g.home)}${l4Section(g)}</div>
     </article>`;
   }
+  if(live&&!liveDone)out+=stand;
   $("board").innerHTML=out||"<p class='status'>No games match.</p>";
 }
 const wxFinal=g=>(g.wxTry||0)>=WX_MAX&&!g.wxBusy;
